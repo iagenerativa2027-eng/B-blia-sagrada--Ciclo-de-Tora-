@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Estudo Bíblico</title>
-<meta name="description" content="App de estudo bíblico: os 66 livros completos, planos de leitura com progresso, grifos, anotações, dicionário e o Ciclo da Torá semanal com Haftará e comentário de Rashi.">
+<meta name="description" content="App de estudo bíblico: os 66 livros completos, planos de leitura com progresso, grifos, anotações, dicionário e o Ciclo da Torá semanal com Haftará, aliot diárias e comentário de Rashi.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#8A5A3B">
 <meta name="mobile-web-app-capable" content="yes">
@@ -150,8 +150,19 @@ nav.tabs svg{width:22px;height:22px}
         <div class="row"><strong id="planName"></strong><button class="btn ghost" data-go="plans" style="min-height:34px;padding:0 12px;font-size:12.5px">Trocar plano</button></div>
         <div class="row"><span class="muted" id="planDayLabel"></span></div>
         <div class="progress"><span id="planProgressBar" style="width:0%"></span></div>
+        <div class="row" id="planNavRow" style="margin-top:8px">
+          <button class="btn ghost" id="btnPlanPrev" style="min-height:34px;padding:0 10px;font-size:12.5px">◀ Semana anterior</button>
+          <button class="btn ghost" id="btnPlanNext" style="min-height:34px;padding:0 10px;font-size:12.5px">Semana seguinte ▶</button>
+        </div>
+        <div class="row" id="planTodayJumpRow" style="display:none;margin-top:6px">
+          <button class="btn ghost" id="btnPlanToday" style="width:100%;min-height:32px;font-size:12px">Ir para a semana atual</button>
+        </div>
         <div id="planTodayText" style="margin:10px 0 12px"></div>
         <div id="readingButtons" style="display:none;margin:0 0 10px"></div>
+        <div id="aliyotBox" style="display:none;margin:0 0 12px">
+          <p class="muted" style="margin:0 0 6px;font-size:12.5px">ALIOT DIÁRIAS (divisão aproximada por nº de versículos — não é o corte tradicional exato)</p>
+          <div id="aliyotButtons"></div>
+        </div>
         <div class="row">
           <button class="btn" id="btnOpenToday">Ler agora</button>
           <button class="btn ghost" id="btnMarkDone">Marcar como lido</button>
@@ -917,17 +928,9 @@ function findBookByName(name){
   }
   return null;
 }
-function goToReference(raw){
-  var msg = document.getElementById("gotoRefMsg");
-  msg.style.display = "none";
-  var m = /^\s*([1-3]?\s?[^\d]+?)\s+(\d+)(?::(\d+))?\s*$/.exec(raw||"");
-  if(!m){ msg.textContent = "Não entendi essa referência. Tente algo como \"João 3:16\"."; msg.style.display="block"; return; }
-  var book = findBookByName(m[1].trim());
-  if(!book){ msg.textContent = "Não encontrei o livro \""+m[1].trim()+"\"."; msg.style.display="block"; return; }
-  var chap = parseInt(m[2],10);
-  var verseN = m[3] ? parseInt(m[3],10) : null;
+function openBookAtVerse(book, chap, verseN, onFail){
   loadBook(book, function(status){
-    if(status !== "ok"){ msg.textContent = "Não foi possível carregar "+book+" agora."; msg.style.display="block"; return; }
+    if(status !== "ok"){ if(onFail) onFail(); return; }
     selectBook(book, chap);
     go("bible");
     if(verseN){
@@ -940,6 +943,19 @@ function goToReference(raw){
         }
       }, 80);
     }
+  });
+}
+function goToReference(raw){
+  var msg = document.getElementById("gotoRefMsg");
+  msg.style.display = "none";
+  var m = /^\s*([1-3]?\s?[^\d]+?)\s+(\d+)(?::(\d+))?\s*$/.exec(raw||"");
+  if(!m){ msg.textContent = "Não entendi essa referência. Tente algo como \"João 3:16\"."; msg.style.display="block"; return; }
+  var book = findBookByName(m[1].trim());
+  if(!book){ msg.textContent = "Não encontrei o livro \""+m[1].trim()+"\"."; msg.style.display="block"; return; }
+  var chap = parseInt(m[2],10);
+  var verseN = m[3] ? parseInt(m[3],10) : null;
+  openBookAtVerse(book, chap, verseN, function(){
+    msg.textContent = "Não foi possível carregar "+book+" agora."; msg.style.display="block";
   });
 }
 
@@ -1200,6 +1216,67 @@ function renderPlanList(){
 
 function currentPlan(){ return PLANS.find(function(p){ return p.id === state.plan; }); }
 
+// ---------- Ciclo da Torá: calendário real (ano hebraico 5787, out/2026–set/2027) ----------
+// Datas em que cada parashá começa a ser lida nas sinagogas (diáspora), fonte: hebcal.com.
+// Usado só para abrir o app já na semana "atual". Depois de set/2027 isso fica desatualizado
+// e o app simplesmente continua na última semana da tabela (dá pra navegar manualmente).
+var PARASHA_CALENDAR_5787 = [
+  ["2026-10-10",0],["2026-10-17",1],["2026-10-24",2],["2026-10-31",3],["2026-11-07",4],
+  ["2026-11-14",5],["2026-11-21",6],["2026-11-28",7],["2026-12-05",8],["2026-12-12",9],
+  ["2026-12-19",10],["2026-12-26",11],["2027-01-02",12],["2027-01-09",13],["2027-01-16",14],
+  ["2027-01-23",15],["2027-01-30",16],["2027-02-06",17],["2027-02-13",18],["2027-02-20",19],
+  ["2027-02-27",20],["2027-03-06",21],["2027-03-13",22],["2027-03-20",23],["2027-03-27",24],
+  ["2027-04-03",25],["2027-04-10",26],["2027-04-17",27],["2027-05-01",28],["2027-05-08",29],
+  ["2027-05-15",30],["2027-05-22",31],["2027-05-29",32],["2027-06-05",33],["2027-06-19",34],
+  ["2027-06-26",35],["2027-07-03",36],["2027-07-10",37],["2027-07-17",38],["2027-07-24",40],
+  ["2027-07-31",41],["2027-08-07",43],["2027-08-14",44],["2027-08-21",45],["2027-08-28",46],
+  ["2027-09-04",47],["2027-09-11",48],["2027-09-18",49],["2027-09-25",50]
+];
+function currentParashaIndexByDate(d){
+  function pad(n){ return n<10 ? "0"+n : ""+n; }
+  var iso = d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+  var idx = PARASHA_CALENDAR_5787[0][1];
+  for(var i=0;i<PARASHA_CALENDAR_5787.length;i++){
+    if(PARASHA_CALENDAR_5787[i][0] <= iso) idx = PARASHA_CALENDAR_5787[i][1]; else break;
+  }
+  return idx;
+}
+
+// ---------- Aliot diárias: divide um trecho da Torá em 7 partes por nº de versículos ----------
+function parseRefRange(refStr){
+  var m = /(\d+):(\d+)\s*[–-]\s*(?:(\d+):)?(\d+)/.exec(refStr);
+  if(!m) return null;
+  var c1 = parseInt(m[1],10), v1 = parseInt(m[2],10);
+  var c2 = m[3] ? parseInt(m[3],10) : c1;
+  var v2 = parseInt(m[4],10);
+  return {c1:c1,v1:v1,c2:c2,v2:v2};
+}
+function splitTorahIntoAliyot(book, refStr, n){
+  var rr = parseRefRange(refStr);
+  if(!rr || !BIBLE[book]) return null;
+  var verses = []; // lista de {c,v}
+  for(var c=rr.c1; c<=rr.c2; c++){
+    var chapArr = BIBLE[book][c];
+    if(!chapArr) continue;
+    var vStart = (c===rr.c1) ? rr.v1 : 1;
+    var vEnd = (c===rr.c2) ? rr.v2 : chapArr.length;
+    for(var v=vStart; v<=vEnd; v++){ verses.push({c:c,v:v}); }
+  }
+  if(verses.length===0) return null;
+  var parts = [];
+  var per = verses.length / n;
+  for(var i=0;i<n;i++){
+    var startIdx = Math.round(i*per);
+    var endIdx = Math.round((i+1)*per) - 1;
+    if(endIdx < startIdx) endIdx = startIdx;
+    if(i===n-1) endIdx = verses.length-1;
+    var a = verses[startIdx], b = verses[endIdx];
+    var ref = (a.c===b.c) ? (book+" "+a.c+":"+a.v+"–"+b.v) : (book+" "+a.c+":"+a.v+"–"+b.c+":"+b.v);
+    parts.push({n:i+1, book:book, chap:a.c, verse:a.v, ref:ref});
+  }
+  return parts;
+}
+
 function renderHome(){
   renderStats();
   renderVerseOfDay();
@@ -1213,8 +1290,36 @@ function renderHome(){
   document.getElementById("planName").textContent = plan.name;
   document.getElementById("planDayLabel").textContent = done+"/"+total+" concluído(s)";
   document.getElementById("planProgressBar").style.width = pct+"%";
-  var dayIndex = Math.min(done, total-1);
+
+  if(!state.planView) state.planView = {};
+  var dayIndex;
+  if(typeof state.planView[plan.id] === "number"){
+    dayIndex = Math.max(0, Math.min(state.planView[plan.id], total-1));
+  } else {
+    dayIndex = (plan.id === "parasha-semanal") ? currentParashaIndexByDate(new Date()) : Math.min(done, total-1);
+    state.planView[plan.id] = dayIndex;
+  }
   var day = plan.days[dayIndex];
+
+  function setView(i){
+    state.planView[plan.id] = Math.max(0, Math.min(i, total-1));
+    save(); renderHome();
+  }
+  var unit = (plan.id === "parasha-semanal") ? "semana" : "dia";
+  document.getElementById("btnPlanPrev").textContent = "◀ "+(unit==="semana"?"Semana anterior":"Dia anterior");
+  document.getElementById("btnPlanNext").textContent = (unit==="semana"?"Semana seguinte":"Dia seguinte")+" ▶";
+  document.getElementById("btnPlanPrev").disabled = dayIndex<=0;
+  document.getElementById("btnPlanNext").disabled = dayIndex>=total-1;
+  document.getElementById("btnPlanPrev").onclick = function(){ setView(dayIndex-1); };
+  document.getElementById("btnPlanNext").onclick = function(){ setView(dayIndex+1); };
+  var jumpRow = document.getElementById("planTodayJumpRow");
+  if(plan.id === "parasha-semanal"){
+    var curIdx = currentParashaIndexByDate(new Date());
+    jumpRow.style.display = (curIdx !== dayIndex) ? "block" : "none";
+    document.getElementById("btnPlanToday").onclick = function(){ setView(curIdx); };
+  } else {
+    jumpRow.style.display = "none";
+  }
 
   var todayWrap = document.getElementById("planTodayText");
   todayWrap.innerHTML = "";
@@ -1304,8 +1409,39 @@ function renderHome(){
     if(already) return;
     state.planProgress[plan.id] = (state.planProgress[plan.id]||[]).concat([dayIndex]);
     registerStudyActivity();
+    state.planView[plan.id] = Math.min(dayIndex+1, total-1);
     save(); renderHome();
   };
+
+  // ---------- Aliot diárias (só no Ciclo da Torá) ----------
+  var aliyotBox = document.getElementById("aliyotBox");
+  var aliyotHost = document.getElementById("aliyotButtons");
+  if(plan.id === "parasha-semanal" && day.readings && day.readings[0] && day.readings[0].book){
+    aliyotBox.style.display = "block";
+    var torahReading = day.readings[0];
+    function renderAliyot(){
+      var parts = splitTorahIntoAliyot(torahReading.book, torahReading.ref.replace(/^[^0-9]*/, "").trim(), 7);
+      aliyotHost.innerHTML = "";
+      if(!parts){ aliyotHost.innerHTML = "<p class=\"muted\" style=\"font-size:12.5px\">Abra a leitura da Torá acima primeiro para liberar as aliot.</p>"; return; }
+      var hoje = new Date().getDay(); // 0=domingo...6=sábado
+      parts.forEach(function(p){
+        var b = document.createElement("button");
+        b.className = "btn ghost";
+        b.style.display = "block"; b.style.width = "100%"; b.style.marginBottom = "6px"; b.style.textAlign = "left";
+        b.textContent = "Aliá "+p.n+": "+p.ref + (p.n-1 === hoje ? "  (hoje)" : "");
+        b.addEventListener("click", function(){ openBookAtVerse(p.book, p.chap, p.verse); });
+        aliyotHost.appendChild(b);
+      });
+    }
+    if(BIBLE[torahReading.book]){
+      renderAliyot();
+    } else {
+      aliyotHost.innerHTML = "<p class=\"muted\" style=\"font-size:12.5px\">Carregando aliot...</p>";
+      loadBook(torahReading.book, function(status){ if(status==="ok") renderAliyot(); });
+    }
+  } else {
+    aliyotBox.style.display = "none";
+  }
 }
 
 // ---------- Bíblia ----------
