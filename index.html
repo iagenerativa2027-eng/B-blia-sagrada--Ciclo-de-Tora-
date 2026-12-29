@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Estudo Bíblico</title>
-<meta name="description" content="App de estudo bíblico: os 66 livros completos, planos de leitura com progresso, grifos, anotações, dicionário e o Ciclo da Torá semanal com Haftará, aliot diárias e comentário de Rashi.">
+<meta name="description" content="App de estudo bíblico: os 66 livros completos, planos de leitura com progresso, grifos, anotações, dicionário, o Ciclo da Torá semanal com Haftará, aliot diárias e comentário de Rashi, e um calendário judaico com as festas bíblicas.">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#8A5A3B">
 <meta name="mobile-web-app-capable" content="yes">
@@ -257,6 +257,18 @@ nav.tabs svg{width:22px;height:22px}
     </div>
   </section>
 
+  <section class="view" id="view-calendar">
+    <div class="card">
+      <h2>CALENDÁRIO JUDAICO</h2>
+      <p class="muted" style="margin:0 0 10px">Calculado automaticamente a partir da data do seu aparelho — sempre atualizado, para qualquer ano.</p>
+      <div id="calToday"></div>
+    </div>
+    <div class="card">
+      <p class="muted" style="margin:0 0 10px">PRÓXIMAS FESTAS</p>
+      <div id="calFestivals"></div>
+    </div>
+  </section>
+
 </main>
 
 <div class="toolbar" id="toolbar">
@@ -311,6 +323,10 @@ nav.tabs svg{width:22px;height:22px}
   <button data-go="dictionary">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
     Dicionário
+  </button>
+  <button data-go="calendar">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+    Datas
   </button>
 </nav>
 
@@ -1176,7 +1192,7 @@ function checkReminder(){
 setInterval(checkReminder, 20000);
 
 // ---------- Navegação ----------
-var views = ["home","plans","bible","notes","dictionary"];
+var views = ["home","plans","bible","notes","dictionary","calendar"];
 function go(name){
   views.forEach(function(v){
     document.getElementById("view-"+v).classList.toggle("active", v===name);
@@ -1188,6 +1204,7 @@ function go(name){
   closeToolbar();
   if(name==="notes") renderNotes();
   if(name==="home") renderHome();
+  if(name==="calendar") renderCalendarTab();
 }
 document.querySelectorAll("[data-go]").forEach(function(el){
   el.addEventListener("click", function(){ go(el.getAttribute("data-go")); });
@@ -1215,6 +1232,147 @@ function renderPlanList(){
 }
 
 function currentPlan(){ return PLANS.find(function(p){ return p.id === state.plan; }); }
+
+// ---------- Motor do calendário hebraico (cálculo matemático, sem depender de internet) ----------
+// Baseado no molad médio e nas 4 postergações tradicionais de Rosh Hashaná. Validado contra
+// datas reais confirmadas: 1 Tishrei 5787 = sáb 12/set/2026; 5 Tevet 5787 = 15/dez/2026;
+// 10 Tevet 5787 = 20/dez/2026; 15 Av 5786 = 29/jul/2026.
+var HCAL_PARTS_PER_DAY = 25920;
+var HCAL_MOLAD_INTERVAL = 765433; // 29d 12h 793p
+var HCAL_REF_YEAR = 5758;
+var HCAL_REF_DAY_MS = Date.UTC(1997,9,1,0,0,0); // 1 out 1997 00:00 UTC
+var HCAL_REF_PARTS = 23889; // molad de Tishrei 5758 (22:07:10)
+var HCAL_CUM = [0,0,12,24,37,49,61,74,86,99,111,123,136,148,160,173,185,197,210,222];
+var HCAL_LEAP_POS = {3:1,6:1,8:1,11:1,14:1,17:1,19:1};
+function hcalCyclePos(y){ return ((y-1) % 19) + 1; }
+function hcalIsLeap(y){ return !!HCAL_LEAP_POS[hcalCyclePos(y)]; }
+function hcalMonthsElapsed(y){
+  var cycleNum = Math.floor((y-1)/19);
+  return cycleNum*235 + HCAL_CUM[hcalCyclePos(y)];
+}
+function hcalTishrei1Offset(y){
+  var monthsDiff = hcalMonthsElapsed(y) - hcalMonthsElapsed(HCAL_REF_YEAR);
+  var totalParts = HCAL_REF_PARTS + monthsDiff * HCAL_MOLAD_INTERVAL;
+  var dayOffset = Math.floor(totalParts / HCAL_PARTS_PER_DAY);
+  var parts = totalParts - dayOffset*HCAL_PARTS_PER_DAY;
+  function dowOf(off){ return new Date(HCAL_REF_DAY_MS + off*86400000).getUTCDay(); }
+  var dow = dowOf(dayOffset);
+  var postpone1 =
+    (parts >= 12960) ||
+    (!hcalIsLeap(y) && dow===2 && parts>=3444 && parts<12960) ||
+    (hcalIsLeap(y-1) && dow===1 && parts>=10309 && parts<12960);
+  var tentative = postpone1 ? dayOffset+1 : dayOffset;
+  var tdow = dowOf(tentative);
+  if(tdow===0 || tdow===3 || tdow===5) tentative += 1;
+  return tentative;
+}
+function hcalYearLength(y){ return hcalTishrei1Offset(y+1) - hcalTishrei1Offset(y); }
+function hcalCheshvanKislev(y){
+  var len = hcalYearLength(y) - (hcalIsLeap(y)?30:0);
+  if(len===353) return [29,29];
+  if(len===354) return [29,30];
+  return [30,30];
+}
+var HCAL_MONTHS_COMMON = ["Tishrei","Cheshvan","Kislev","Tevet","Shevat","Adar","Nisan","Iyar","Sivan","Tamuz","Av","Elul"];
+var HCAL_MONTHS_LEAP   = ["Tishrei","Cheshvan","Kislev","Tevet","Shevat","Adar I","Adar II","Nisan","Iyar","Sivan","Tamuz","Av","Elul"];
+function hcalMonthLengths(y){
+  var ck = hcalCheshvanKislev(y);
+  if(hcalIsLeap(y)) return [30,ck[0],ck[1],29,30,30,29,30,29,30,29,30,29];
+  return [30,ck[0],ck[1],29,30,29,30,29,30,29,30,29];
+}
+function hcalDateToOffset(y, monthName, day){
+  var names = hcalIsLeap(y) ? HCAL_MONTHS_LEAP : HCAL_MONTHS_COMMON;
+  var lens = hcalMonthLengths(y);
+  var idx = names.indexOf(monthName);
+  var off = hcalTishrei1Offset(y);
+  for(var i=0;i<idx;i++) off += lens[i];
+  return off + (day-1);
+}
+function hcalOffsetToDate(ms){ return new Date(HCAL_REF_DAY_MS + ms*86400000); }
+function hcalGregorianToOffset(d){ return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) - HCAL_REF_DAY_MS)/86400000); }
+function hcalOffsetToHebrewDate(off){
+  var approxGregYear = hcalOffsetToDate(off).getUTCFullYear();
+  var y = approxGregYear + 3761;
+  while(hcalTishrei1Offset(y) > off) y--;
+  while(hcalTishrei1Offset(y+1) <= off) y++;
+  var names = hcalIsLeap(y) ? HCAL_MONTHS_LEAP : HCAL_MONTHS_COMMON;
+  var lens = hcalMonthLengths(y);
+  var rem = off - hcalTishrei1Offset(y);
+  var mi=0;
+  while(rem >= lens[mi]){ rem -= lens[mi]; mi++; }
+  return {year:y, month:names[mi], monthIndex:mi, day:rem+1};
+}
+
+// ---------- Festas bíblicas e judaicas: datas fixas no calendário hebraico ----------
+// "biblica": instituída na Torá (Levítico 23 / Números 28-29). "rabinica": instituída depois.
+var HCAL_FESTIVALS = [
+  {name:"Rosh Hashaná (Ano Novo)", tipo:"bíblica", month:"Tishrei", day:1, dur:2, desc:"Yom Teruá — a festa das trombetas."},
+  {name:"Yom Kipur (Dia do Perdão)", tipo:"bíblica", month:"Tishrei", day:10, dur:1, desc:"O dia mais sagrado do ano, jejum."},
+  {name:"Sucot (Festa das Cabanas)", tipo:"bíblica", month:"Tishrei", day:15, dur:7, desc:"Lembrança das cabanas no deserto."},
+  {name:"Sheminí Atseret", tipo:"bíblica", month:"Tishrei", day:22, dur:1, desc:"8º dia de assembleia, logo após Sucot."},
+  {name:"Simchat Torá", tipo:"rabínica", month:"Tishrei", day:23, dur:1, desc:"Celebra o fim e recomeço da leitura da Torá (diáspora)."},
+  {name:"Chanucá", tipo:"rabínica", month:"Kislev", day:25, dur:8, desc:"Festa das Luzes, 8 dias, dedicação do Templo."},
+  {name:"Tu BiShvat (Ano Novo das Árvores)", tipo:"rabínica", month:"Shevat", day:15, dur:1, desc:"Celebração das árvores e da natureza."},
+  {name:"Purim", tipo:"rabínica", month:"__ADAR_FINAL__", day:14, dur:1, desc:"Lembrança da salvação do povo judeu no livro de Ester."},
+  {name:"Pessach (Páscoa)", tipo:"bíblica", month:"Nisan", day:15, dur:8, desc:"Lembrança da saída do Egito."},
+  {name:"Lag BaOmer", tipo:"rabínica", month:"Iyar", day:18, dur:1, desc:"33º dia da contagem do Ômer."},
+  {name:"Shavuot (Pentecostes)", tipo:"bíblica", month:"Sivan", day:6, dur:2, desc:"Entrega da Torá no Sinai."},
+  {name:"Tishá BeAv", tipo:"rabínica", month:"Av", day:9, dur:1, desc:"Jejum pela destruição do 1º e 2º Templos."}
+];
+function hcalFestivalOffset(y, f){
+  var monthName = f.month;
+  if(monthName === "__ADAR_FINAL__") monthName = hcalIsLeap(y) ? "Adar II" : "Adar";
+  var off = hcalDateToOffset(y, monthName, f.day);
+  if(f.name === "Tishá BeAv"){
+    var dow = new Date(HCAL_REF_DAY_MS + off*86400000).getUTCDay();
+    if(dow === 6) off += 1; // jejum não cai no sábado: adiado para domingo
+  }
+  return off;
+}
+function hcalUpcomingFestivals(fromOffset, count){
+  var out = [];
+  var y = hcalOffsetToHebrewDate(fromOffset).year;
+  [y, y+1, y+2].forEach(function(yy){
+    HCAL_FESTIVALS.forEach(function(f){
+      var off = hcalFestivalOffset(yy, f);
+      if(off >= fromOffset) out.push({name:f.name, tipo:f.tipo, desc:f.desc, off:off, dur:f.dur});
+    });
+  });
+  out.sort(function(a,b){ return a.off-b.off; });
+  return out.slice(0, count||14);
+}
+var HCAL_WEEKDAY_PT = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+function hcalFormatGregorian(off){
+  var d = hcalOffsetToDate(off);
+  var dd = d.getUTCDate(), mm = d.getUTCMonth()+1, yy = d.getUTCFullYear();
+  return (dd<10?"0"+dd:dd)+"/"+(mm<10?"0"+mm:mm)+"/"+yy;
+}
+function renderCalendarTab(){
+  var todayOffset = hcalGregorianToOffset(new Date());
+  var hd = hcalOffsetToHebrewDate(todayOffset);
+  var dow = HCAL_WEEKDAY_PT[new Date(HCAL_REF_DAY_MS + todayOffset*86400000).getUTCDay()];
+  document.getElementById("calToday").innerHTML =
+    "<p style=\"font-size:20px;font-weight:700;margin:0 0 4px\">"+hd.day+" de "+hd.month+" de "+hd.year+"</p>"+
+    "<p class=\"muted\" style=\"margin:0\">Hoje, "+dow+(hcalIsLeap(hd.year)?" · ano bissexto (13 meses)":"")+"</p>";
+
+  var list = hcalUpcomingFestivals(todayOffset, 14);
+  var host = document.getElementById("calFestivals");
+  host.innerHTML = "";
+  list.forEach(function(item){
+    var row = document.createElement("div");
+    row.style.padding = "10px 0";
+    row.style.borderBottom = "1px solid var(--line)";
+    var dateStr = hcalFormatGregorian(item.off);
+    if(item.dur && item.dur>1){ dateStr += " – " + hcalFormatGregorian(item.off + item.dur - 1); }
+    row.innerHTML =
+      "<div style=\"display:flex;justify-content:space-between;gap:10px\">"+
+      "<strong>"+item.name+"</strong>"+
+      "<span class=\"muted\" style=\"white-space:nowrap;font-size:12.5px\">"+(item.tipo==="bíblica"?"Bíblica":"Rabínica")+"</span>"+
+      "</div>"+
+      "<p class=\"muted\" style=\"margin:4px 0 0;font-size:13px\">"+dateStr+" — "+item.desc+"</p>";
+    host.appendChild(row);
+  });
+}
 
 // ---------- Ciclo da Torá: calendário real (ano hebraico 5787, out/2026–set/2027) ----------
 // Datas em que cada parashá começa a ser lida nas sinagogas (diáspora), fonte: hebcal.com.
@@ -1663,7 +1821,7 @@ renderDictionary("");
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function(){
-    navigator.serviceWorker.register("service-worker.js").catch(function(){ /* ok rodar sem SW também */ });
+    navigator.serviceWorker.register("service-worker.js").catch(function(){});
   });
 }
 </script>
