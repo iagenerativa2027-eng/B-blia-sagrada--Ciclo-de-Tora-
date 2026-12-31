@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Estudo Bíblico</title>
-<meta name="description" content="App de estudo bíblico: os 66 livros completos, planos de leitura com progresso, grifos, anotações, dicionário, o Ciclo da Torá semanal com Haftará, aliot diárias e comentário de Rashi, e um calendário judaico com as festas bíblicas.">
+<meta name="description" content="App de estudo bíblico: os 66 livros completos, planos de leitura, grifos, anotações, dicionário, calendário judaico com festas, e o Ciclo da Torá semanal fiel ao calendário das sinagogas (parashiyot combinadas, Haftará, aliot diárias e comentário de Rashi).">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#8A5A3B">
 <meta name="mobile-web-app-capable" content="yes">
@@ -558,6 +558,115 @@ function parashaDays(rows){
       readings: readings
     };
   });
+}
+
+// ---------- Combinação real de parashiyot (fiel ao calendário das sinagogas, diáspora) ----------
+// Tabela dos 14 "tipos de ano" (bissexto/comum, dia da semana de Rosh Hashaná, duração do ano)
+// -> quais dos 7 pares combináveis se juntam naquele ano. Fonte: biblioteca aberta hebrewcal,
+// verificada contra referência independente em milhares de Shabatot (5760-5840).
+var PARSHA_PAIRS = [21,26,28,31,38,41,50]; // índice do 1º de cada par combinável, na ordem de PARASHOT
+var PARSHA_COMBOS = {
+  "0|1|353": [21,26,28,31,41,50], "0|1|355": [21,26,28,31,38,41,50],
+  "0|2|354": [21,26,28,31,38,41,50], "0|4|354": [21,26,28,31,41],
+  "0|4|355": [26,28,31,41], "0|6|353": [21,26,28,31,41],
+  "0|6|355": [21,26,28,31,41,50], "1|1|383": [38,41,50],
+  "1|1|385": [41], "1|2|384": [41], "1|4|383": [],
+  "1|4|385": [50], "1|6|383": [41,50], "1|6|385": [38,41,50]
+};
+var HCAL_DISPLACED = { Tishrei:[1,2,10,15,16,17,18,19,20,21,22,23], Nisan:[15,16,17,18,19,20,21,22], Sivan:[6,7] };
+function hcalWeekdayOfTishrei1(y){ return new Date(HCAL_REF_DAY_MS + hcalTishrei1Offset(y)*86400000).getUTCDay(); }
+function hcalCombosForYear(y){
+  var key = (hcalIsLeap(y)?1:0)+"|"+hcalWeekdayOfTishrei1(y)+"|"+hcalYearLength(y);
+  return PARSHA_COMBOS[key] || [];
+}
+function hcalIsDisplacedShabbat(off){
+  var hd = hcalOffsetToHebrewDate(off);
+  var days = HCAL_DISPLACED[hd.month];
+  return days && days.indexOf(hd.day) >= 0;
+}
+function hcalFirstBereshitShabbat(cycleYear){
+  var st = hcalDateToOffset(cycleYear,"Tishrei",23); // Simchat Torá (diáspora)
+  var dow = new Date(HCAL_REF_DAY_MS + st*86400000).getUTCDay();
+  var toSat = (6-dow+7)%7;
+  var off = st+toSat;
+  if(toSat===0) off += 7; // se o Simchat Torá cai no sábado, Bereshit só na semana seguinte
+  return off;
+}
+function hcalBuildCycleWeeks(cycleYear){
+  var combos = hcalCombosForYear(cycleYear);
+  var slots = [], i=0;
+  while(i<=52){ // 0..52 = Bereshit..Ha'azinu (Vezot Haberachá, 53, é lida no Simchat Torá, não num Shabat)
+    if(PARSHA_PAIRS.indexOf(i)>=0 && combos.indexOf(i)>=0){ slots.push([i,i+1]); i+=2; }
+    else { slots.push([i]); i+=1; }
+  }
+  var off = hcalFirstBereshitShabbat(cycleYear);
+  var weeks = [];
+  slots.forEach(function(idxs){
+    while(hcalIsDisplacedShabbat(off)) off += 7; // pula sábados com leitura de festa
+    weeks.push({idxs:idxs, offset:off});
+    off += 7;
+  });
+  return weeks;
+}
+function hcalCurrentCycleYear(todayOffset){
+  var hd = hcalOffsetToHebrewDate(todayOffset);
+  var bereshitOff = hcalFirstBereshitShabbat(hd.year);
+  return (todayOffset >= bereshitOff) ? hd.year : hd.year-1;
+}
+function mergeParashaRange(refA, refB){
+  var rrA = parseRefRange(refA), rrB = parseRefRange(refB);
+  var bookName = refA.replace(/\s*\d.*$/, "").trim();
+  if(rrA.c1===rrB.c2) return bookName+" "+rrA.c1+":"+rrA.v1+"–"+rrB.v2;
+  return bookName+" "+rrA.c1+":"+rrA.v1+"–"+rrB.c2+":"+rrB.v2;
+}
+function parashaSemanalDaysForCycleYear(cycleYear){
+  var weeks = hcalBuildCycleWeeks(cycleYear);
+  return weeks.map(function(w, i){
+    var rowA = PARASHOT[w.idxs[0]];
+    var rowB = w.idxs.length>1 ? PARASHOT[w.idxs[1]] : null;
+    var name = rowB ? (rowA.name+"-"+rowB.name) : rowA.name;
+    var desc = rowB ? (rowA.desc+" "+rowB.desc) : rowA.desc;
+    var torahRef = rowB ? mergeParashaRange(rowA.t.ref, rowB.t.ref) : rowA.t.ref;
+    var torahForRashi = { book: rowA.t.book, chap: rowA.t.chap, ref: torahRef };
+    // regra: quando combinadas, lê-se a Haftará da 2ª parashá — exceto Acharei Mot-Kedoshim,
+    // em que o costume ashkenazita predominante é manter a Haftará de Acharei Mot ("Haló").
+    var haftaraRow = rowB ? ((w.idxs[0]===28) ? rowA : rowB) : rowA;
+    var readings = [
+      { title: "Torá: " + torahRef, book: rowA.t.book, chap: rowA.t.chap },
+      { title: "Haftará: " + haftaraRow.h.ref, book: haftaraRow.h.book, chap: haftaraRow.h.chap }
+    ];
+    readings.push({ title: "Brit Hadashá: " + rowA.n.ref, book: rowA.n.book, chap: rowA.n.chap });
+    if(rowB) readings.push({ title: "Brit Hadashá: " + rowB.n.ref, book: rowB.n.book, chap: rowB.n.chap });
+    var rashiUrl = rashiUrlFor(torahForRashi);
+    if(rashiUrl){
+      readings.push({ title: "Comentário de Rashi sobre " + torahRef + " (Sefaria, inglês/hebraico)", url: rashiUrl });
+    }
+    return {
+      label: "Semana " + (i+1) + " — " + name,
+      text: desc,
+      shabbatOffset: w.offset,
+      readings: readings
+    };
+  });
+}
+function refreshParashaSemanalPlan(){
+  var todayOffset = hcalGregorianToOffset(new Date());
+  var cycleYear = hcalCurrentCycleYear(todayOffset);
+  if(state.parashaCycleYear !== cycleYear){
+    // novo ciclo anual: zera progresso/visualização dessa trilha (índices do ano anterior não valem mais)
+    if(state.planProgress) delete state.planProgress["parasha-semanal"];
+    if(state.planView) delete state.planView["parasha-semanal"];
+    state.parashaCycleYear = cycleYear;
+    save();
+  }
+  var plan = PLANS.find(function(p){ return p.id === "parasha-semanal"; });
+  plan.days = parashaSemanalDaysForCycleYear(cycleYear);
+  return todayOffset;
+}
+function hcalWeekIndexForOffset(days, todayOffset){
+  var idx = 0;
+  for(var i=0;i<days.length;i++){ if(days[i].shabbatOffset <= todayOffset) idx = i; else break; }
+  return idx;
 }
 
 function themeDays(items){
@@ -1374,31 +1483,9 @@ function renderCalendarTab(){
   });
 }
 
-// ---------- Ciclo da Torá: calendário real (ano hebraico 5787, out/2026–set/2027) ----------
-// Datas em que cada parashá começa a ser lida nas sinagogas (diáspora), fonte: hebcal.com.
-// Usado só para abrir o app já na semana "atual". Depois de set/2027 isso fica desatualizado
-// e o app simplesmente continua na última semana da tabela (dá pra navegar manualmente).
-var PARASHA_CALENDAR_5787 = [
-  ["2026-10-10",0],["2026-10-17",1],["2026-10-24",2],["2026-10-31",3],["2026-11-07",4],
-  ["2026-11-14",5],["2026-11-21",6],["2026-11-28",7],["2026-12-05",8],["2026-12-12",9],
-  ["2026-12-19",10],["2026-12-26",11],["2027-01-02",12],["2027-01-09",13],["2027-01-16",14],
-  ["2027-01-23",15],["2027-01-30",16],["2027-02-06",17],["2027-02-13",18],["2027-02-20",19],
-  ["2027-02-27",20],["2027-03-06",21],["2027-03-13",22],["2027-03-20",23],["2027-03-27",24],
-  ["2027-04-03",25],["2027-04-10",26],["2027-04-17",27],["2027-05-01",28],["2027-05-08",29],
-  ["2027-05-15",30],["2027-05-22",31],["2027-05-29",32],["2027-06-05",33],["2027-06-19",34],
-  ["2027-06-26",35],["2027-07-03",36],["2027-07-10",37],["2027-07-17",38],["2027-07-24",40],
-  ["2027-07-31",41],["2027-08-07",43],["2027-08-14",44],["2027-08-21",45],["2027-08-28",46],
-  ["2027-09-04",47],["2027-09-11",48],["2027-09-18",49],["2027-09-25",50]
-];
-function currentParashaIndexByDate(d){
-  function pad(n){ return n<10 ? "0"+n : ""+n; }
-  var iso = d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
-  var idx = PARASHA_CALENDAR_5787[0][1];
-  for(var i=0;i<PARASHA_CALENDAR_5787.length;i++){
-    if(PARASHA_CALENDAR_5787[i][0] <= iso) idx = PARASHA_CALENDAR_5787[i][1]; else break;
-  }
-  return idx;
-}
+// A posição "atual" no Ciclo da Torá agora vem do motor de calendário hebraico real
+// (hcalBuildCycleWeeks / hcalCurrentCycleYear, mais acima), calculado para qualquer ano,
+// já considerando as parashiyot combinadas daquele ano específico — não depende de tabela fixa.
 
 // ---------- Aliot diárias: divide um trecho da Torá em 7 partes por nº de versículos ----------
 function parseRefRange(refStr){
@@ -1442,6 +1529,13 @@ function renderHome(){
   document.getElementById("homeNoPlan").style.display = plan ? "none" : "block";
   document.getElementById("homeWithPlan").style.display = plan ? "block" : "none";
   if(!plan) return;
+
+  var todayOffset = null;
+  if(plan.id === "parasha-semanal"){
+    todayOffset = refreshParashaSemanalPlan(); // recalcula as semanas (e as combinações) do ciclo atual
+    plan = currentPlan(); // plan.days acabou de ser atualizado dentro da função acima
+  }
+
   var done = (state.planProgress[plan.id] || []).length;
   var total = plan.days.length;
   var pct = total ? Math.round(done/total*100) : 0;
@@ -1454,7 +1548,7 @@ function renderHome(){
   if(typeof state.planView[plan.id] === "number"){
     dayIndex = Math.max(0, Math.min(state.planView[plan.id], total-1));
   } else {
-    dayIndex = (plan.id === "parasha-semanal") ? currentParashaIndexByDate(new Date()) : Math.min(done, total-1);
+    dayIndex = (plan.id === "parasha-semanal") ? hcalWeekIndexForOffset(plan.days, todayOffset) : Math.min(done, total-1);
     state.planView[plan.id] = dayIndex;
   }
   var day = plan.days[dayIndex];
@@ -1472,7 +1566,7 @@ function renderHome(){
   document.getElementById("btnPlanNext").onclick = function(){ setView(dayIndex+1); };
   var jumpRow = document.getElementById("planTodayJumpRow");
   if(plan.id === "parasha-semanal"){
-    var curIdx = currentParashaIndexByDate(new Date());
+    var curIdx = hcalWeekIndexForOffset(plan.days, todayOffset);
     jumpRow.style.display = (curIdx !== dayIndex) ? "block" : "none";
     document.getElementById("btnPlanToday").onclick = function(){ setView(curIdx); };
   } else {

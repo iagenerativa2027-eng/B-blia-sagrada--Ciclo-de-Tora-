@@ -1,4 +1,4 @@
-const CACHE = "estudo-biblico-v3";
+const CACHE = "estudo-biblico-v4";
 const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
 
 self.addEventListener("install", function(e){
