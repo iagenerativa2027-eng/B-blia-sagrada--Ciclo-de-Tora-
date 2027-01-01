@@ -1,0 +1,1569 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Estudo Bíblico — Protótipo</title>
+<meta name="claude:search" content="Protótipo de app de estudo bíblico para celular: leitura de alguns livros da Bíblia, planos de leitura diários com progresso, grifos coloridos e anotações por versículo. Tem tela inicial, leitor da Bíblia e lista de notas, com navegação por abas embaixo.">
+<style>
+:root{
+  --paper:#FBF6EC; --ink:#2B2419; --sub:#7A7055; --line:#E4D9C2;
+  --accent:#8A5A3B; --accent-ink:#FBF6EC;
+  --card:#FFFFFF; --shadow:0 1px 3px rgba(43,36,25,.08);
+  --hl-yellow:#F6D77A; --hl-green:#B9D9A8; --hl-blue:#A9C7DE; --hl-pink:#E6B7C2;
+  --tab-h:64px; --safe-b:env(safe-area-inset-bottom,0px);
+  --outer:#E9E1CE; --verse-fs:17px;
+}
+html[data-theme="dark"]{
+  --paper:#1C1810; --ink:#EDE6D6; --sub:#B8AE93; --line:#3A3225;
+  --accent:#E3A765; --accent-ink:#1C1810;
+  --card:#242018; --shadow:0 1px 3px rgba(0,0,0,.45);
+  --outer:#0F0D08;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--outer)}
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink)}
+#phone{max-width:460px;margin:0 auto;min-height:100vh;background:var(--paper);position:relative;display:flex;flex-direction:column}
+header.top{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--line);padding:14px 20px 14px;display:flex;align-items:center;gap:10px}
+header.top h1{font-size:19px;margin:0;font-weight:700}
+header.top .sub{font-size:13px;color:var(--sub);margin-top:2px}
+#backBtn{display:none;flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--ink);align-items:center;justify-content:center;cursor:pointer;padding:0}
+#backBtn.show{display:flex}
+#backBtn svg{width:20px;height:20px}
+main{flex:1;padding:16px 16px calc(var(--tab-h) + var(--safe-b) + 24px);overflow-y:auto}
+.view{display:none}
+.view.active{display:block}
+.card{background:var(--card);border-radius:14px;padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
+.card h2{font-size:15px;margin:0 0 8px;color:var(--accent);letter-spacing:.02em}
+.muted{color:var(--sub);font-size:13.5px}
+button{font:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14.5px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.btn:focus-visible{outline:3px solid #000;outline-offset:2px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.plan-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.plan-row:last-child{border-bottom:0}
+.check{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;background:#fff}
+.check.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:900}
+.progress{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}
+.progress>span{display:block;height:100%;background:var(--accent)}
+select,input[type=text]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;background:#fff;font-size:15px;color:var(--ink)}
+.verse{position:relative;padding:4px 6px;border-radius:6px;margin-bottom:2px;font-size:var(--verse-fs,17px);line-height:1.7;font-family:Georgia,"Times New Roman",serif;cursor:pointer}
+.verse.flash{outline:2px solid var(--accent);background:rgba(138,90,59,.12)}
+#themeToggle{flex:none;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--ink);align-items:center;justify-content:center;cursor:pointer;padding:0;margin-left:auto;display:flex}
+#themeToggle svg{width:19px;height:19px}
+.stat-row{display:flex;gap:8px;margin-top:10px}
+.stat-chip{flex:1;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:8px 6px;text-align:center}
+.stat-chip strong{display:block;font-size:17px;color:var(--accent)}
+.stat-chip span{font-size:10.5px;color:var(--sub)}
+.fontsize-row{display:flex;align-items:center;gap:8px;margin-top:10px}
+.fontsize-row button{width:36px;height:36px;border-radius:50%;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-weight:700;cursor:pointer}
+.search-result{border-bottom:1px solid var(--line);padding:10px 0;cursor:pointer}
+.search-result:last-child{border-bottom:0}
+.search-result .ref{font-weight:700;font-size:13.5px;color:var(--accent)}
+.search-result p{margin:3px 0 0;font-size:14px;line-height:1.4}
+.search-result mark{background:var(--hl-yellow);border-radius:3px}
+.inline-row{display:flex;gap:8px;margin-top:10px}
+.inline-row input{flex:1}
+.inline-row button{flex:none}
+.card input[type=time]{width:auto;min-height:40px}
+.verse .num{font-size:12px;color:var(--accent);font-weight:700;font-family:-apple-system,sans-serif;vertical-align:super;margin-right:4px}
+.verse.sel{outline:2px dashed var(--accent)}
+.verse.note-flag::after{content:"✎";position:absolute;right:4px;top:4px;font-size:12px;color:var(--accent)}
+.hl-yellow{background:var(--hl-yellow)}
+.hl-green{background:var(--hl-green)}
+.hl-blue{background:var(--hl-blue)}
+.hl-pink{background:var(--hl-pink)}
+.chaptertitle{font-family:Georgia,serif;font-size:21px;font-weight:700;margin:4px 0 14px}
+.toolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--tab-h) + var(--safe-b) + 14px);background:#2B2419;border-radius:14px;padding:10px 12px;display:none;gap:10px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:20;max-width:420px;width:calc(100% - 32px)}
+.toolbar.show{display:flex}
+.toolbar button{width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.4);cursor:pointer}
+.toolbar .swy{background:var(--hl-yellow)} .toolbar .swg{background:var(--hl-green)} .toolbar .swb{background:var(--hl-blue)} .toolbar .swp{background:var(--hl-pink)}
+.toolbar .note{background:#fff;color:#2B2419;font-weight:900}
+.toolbar .clear{background:#5a5041;color:#fff;font-size:11px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;max-width:460px;margin:0 auto;height:calc(var(--tab-h) + var(--safe-b));background:#fff;border-top:1px solid var(--line);display:flex;padding-bottom:var(--safe-b);z-index:10}
+nav.tabs button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub);font-size:11.5px;font-weight:600;cursor:pointer}
+nav.tabs button.active{color:var(--accent)}
+nav.tabs svg{width:22px;height:22px}
+.dict-item{border-bottom:1px solid var(--line);padding:12px 0}
+.dict-item:last-child{border-bottom:0}
+.dict-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dict-head strong{font-size:15.5px}
+.dict-item p{margin:4px 0 0;font-size:14.5px;line-height:1.5;color:#4A4433}
+.tag{flex:none;font-size:10.5px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;color:var(--accent);background:#F3E9D8;border-radius:6px;padding:3px 8px}
+.note-item{border-bottom:1px solid var(--line);padding:12px 0}
+.note-item:last-child{border-bottom:0}
+.note-item .ref{font-weight:700;font-size:14px;color:var(--accent)}
+.note-item textarea{width:100%;min-height:56px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;font:14.5px/1.4 inherit;margin-top:6px;resize:vertical}
+.empty{text-align:center;color:var(--sub);padding:30px 10px;font-size:14px}
+.dialog-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;align-items:flex-end;justify-content:center;z-index:30}
+.dialog-bg.show{display:flex}
+.dialog{background:#fff;width:100%;max-width:460px;border-radius:16px 16px 0 0;padding:18px 18px calc(18px + var(--safe-b))}
+.dialog h3{margin:0 0 10px;font-size:15px}
+.dialog textarea{width:100%;min-height:90px;border:1.5px solid var(--line);border-radius:10px;padding:10px;font:15px/1.4 inherit}
+.dialog .row{margin-top:12px}
+.sid-item{border-bottom:1px solid var(--line);padding:14px 0}
+.sid-item:last-child{border-bottom:0}
+.sid-item h3{font-size:14px;margin:0 0 8px;color:var(--accent)}
+.sid-he{font-family:"SBL Hebrew","Noto Serif Hebrew","Times New Roman",serif;font-size:calc(var(--verse-fs,17px) + 5px);line-height:1.9;margin:0 0 8px;text-align:right}
+.sid-tl{margin:0 0 6px;font-style:italic;font-size:var(--verse-fs,17px)}
+.sid-pt{margin:0;color:var(--sub);font-size:var(--verse-fs,17px)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="phone">
+
+<header class="top">
+  <button id="backBtn" type="button" aria-label="Voltar para o início">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+  </button>
+  <div>
+    <h1 id="headerTitle">Estudo Bíblico</h1>
+    <div class="sub" id="headerSub">Protótipo pessoal</div>
+  </div>
+  <button id="themeToggle" type="button" aria-label="Alternar tema claro/escuro">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>
+  </button>
+</header>
+
+<main>
+
+  <!-- INÍCIO -->
+  <section class="view active" id="view-home">
+    <div class="card">
+      <h2>VERSÍCULO DO DIA</h2>
+      <div id="verseOfDayBody">
+        <p class="muted">Carregando...</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>SIDUR SEFARADI</h2>
+      <p class="muted" style="margin-top:0">Shacharit: bênçãos da manhã, Adon Olam, Talit, Tefilin, Elu Devarim e Shemá.</p>
+      <button class="btn" data-go="siddur">Abrir Sidur</button>
+    </div>
+    <div class="card">
+      <h2>SEU PLANO</h2>
+      <div id="homeNoPlan">
+        <p class="muted">Você ainda não escolheu um plano de leitura.</p>
+        <button class="btn" data-go="plans">Escolher um plano</button>
+      </div>
+      <div id="homeWithPlan" style="display:none">
+        <div class="row"><strong id="planName"></strong><button class="btn ghost" data-go="plans" style="min-height:34px;padding:0 12px;font-size:12.5px">Trocar plano</button></div>
+        <div class="row"><span class="muted" id="planDayLabel"></span></div>
+        <div class="progress"><span id="planProgressBar" style="width:0%"></span></div>
+        <div id="planTodayText" style="margin:10px 0 12px"></div>
+        <div id="readingButtons" style="display:none;margin:0 0 10px"></div>
+        <div class="row">
+          <button class="btn" id="btnOpenToday">Ler agora</button>
+          <button class="btn ghost" id="btnMarkDone">Marcar como lido</button>
+        </div>
+        <p id="openNotice" class="muted" style="display:none;margin:10px 0 0">Não foi possível carregar o texto agora. Verifique sua conexão e tente novamente.</p>
+      </div>
+    </div>
+    <div class="card">
+      <h2>SEU PROGRESSO</h2>
+      <div class="stat-row">
+        <div class="stat-chip"><strong id="statStreak">0</strong><span>dias seguidos</span></div>
+        <div class="stat-chip"><strong id="statChapters">0</strong><span>capítulos lidos</span></div>
+        <div class="stat-chip"><strong id="statMarks">0</strong><span>grifos/notas</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>LEMBRETE DIÁRIO</h2>
+      <p class="muted">Receba um lembrete neste navegador no horário escolhido (precisa estar com o app aberto).</p>
+      <div class="inline-row">
+        <input type="time" id="reminderTime" aria-label="Horário do lembrete">
+        <button class="btn ghost" id="reminderToggle" style="min-height:40px;padding:0 14px;font-size:13px">Ativar</button>
+      </div>
+      <p class="muted" id="reminderStatus" style="margin-top:8px;font-size:12px"></p>
+    </div>
+    <div class="card">
+      <h2>SOBRE ESTE PROTÓTIPO</h2>
+      <p class="muted">Esta é uma versão de teste, só para você validar a ideia. Os 66 livros do Antigo e Novo Testamento estão completos. Tudo fica salvo apenas neste navegador.</p>
+      <p class="muted" style="margin-top:8px;font-size:12px">Texto bíblico: Bíblia Livre (BLIVRE), © Diego Santos, Mario Sérgio e Marco Teles — Creative Commons Atribuição 4.0 Brasil (CC BY 4.0 BR), baseada na tradução de 1819 de João Ferreira de Almeida.</p>
+    </div>
+  </section>
+
+  <!-- PLANOS -->
+  <section class="view" id="view-plans">
+    <div class="card">
+      <h2>PLANOS DE LEITURA</h2>
+      <div id="planList"></div>
+    </div>
+  </section>
+
+  <!-- BÍBLIA -->
+  <section class="view" id="view-bible">
+    <div class="card">
+      <h2>ESCOLHER PASSAGEM</h2>
+      <div class="row" style="gap:10px">
+        <select id="bookSelect" aria-label="Livro"></select>
+        <select id="chapSelect" aria-label="Capítulo" style="max-width:110px"></select>
+      </div>
+      <div class="inline-row">
+        <input type="text" id="gotoRefInput" placeholder="Ir direto: ex. João 3:16" aria-label="Ir para referência">
+        <button class="btn ghost" id="gotoRefBtn" style="min-height:40px;padding:0 14px;font-size:13px">Ir</button>
+      </div>
+      <p class="muted" id="gotoRefMsg" style="display:none;margin-top:6px;font-size:12px"></p>
+      <div class="fontsize-row">
+        <span class="muted" style="font-size:12.5px">Tamanho do texto:</span>
+        <button type="button" id="fontDec" aria-label="Diminuir fonte">A−</button>
+        <button type="button" id="fontInc" aria-label="Aumentar fonte">A+</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>BUSCAR NA BÍBLIA</h2>
+      <input type="text" id="bibleSearchInput" placeholder="Buscar uma palavra em toda a Bíblia..." aria-label="Buscar na Bíblia">
+      <p class="muted" id="bibleSearchStatus" style="margin:8px 0 0;font-size:12px"></p>
+      <div id="bibleSearchResults"></div>
+    </div>
+    <div class="card" id="readerCard">
+      <div class="chaptertitle" id="readerTitle"></div>
+      <div id="readerBody"></div>
+      <p class="muted" id="readerHint" style="margin-top:10px">Toque em um versículo para grifar ou anotar.</p>
+    </div>
+  </section>
+
+  <!-- SIDUR -->
+  <section class="view" id="view-siddur">
+    <div class="card">
+      <h2>SHACHARIT</h2>
+      <p class="muted" style="margin:0">Nussach sefaradi. Transliteração e tradução próprias deste app. Texto ainda não conferido com um sidur impresso: compare com o seu antes de usar na oração. Minchá e Arvit ainda não foram adicionadas.</p>
+    </div>
+    <div class="card"><h2>ÍNDICE</h2><div id="siddurIndex"></div></div>
+    <div class="card" id="siddurList"></div>
+  </section>
+
+  <!-- NOTAS -->
+  <section class="view" id="view-notes">
+    <div class="card">
+      <div class="row">
+        <h2 style="margin:0">MINHAS ANOTAÇÕES E GRIFOS</h2>
+        <button class="btn ghost" id="exportNotesBtn" style="min-height:34px;padding:0 12px;font-size:12.5px">Exportar</button>
+      </div>
+      <div id="notesList" style="margin-top:8px"></div>
+    </div>
+  </section>
+
+  <!-- DICIONÁRIO -->
+  <section class="view" id="view-dictionary">
+    <div class="card">
+      <h2>DICIONÁRIO BÍBLICO</h2>
+      <input type="text" id="dictSearch" placeholder="Buscar uma palavra, lugar ou termo..." aria-label="Buscar no dicionário">
+      <p class="muted" style="margin:10px 0 0" id="dictCount"></p>
+    </div>
+    <div class="card">
+      <div id="dictList"></div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toolbar" id="toolbar">
+  <button class="swy" aria-label="Grifar amarelo" data-c="hl-yellow"></button>
+  <button class="swg" aria-label="Grifar verde" data-c="hl-green"></button>
+  <button class="swb" aria-label="Grifar azul" data-c="hl-blue"></button>
+  <button class="swp" aria-label="Grifar rosa" data-c="hl-pink"></button>
+  <button class="note" aria-label="Adicionar nota" id="tbNote">✎</button>
+  <button class="clear" aria-label="Remover grifo" id="tbClear">Limpar</button>
+</div>
+
+<div class="dialog-bg" id="noteDialogBg">
+  <div class="dialog">
+    <h3 id="noteDialogRef">Nota</h3>
+    <textarea id="noteText" placeholder="Escreva sua anotação..."></textarea>
+    <div class="row">
+      <button class="btn ghost" id="noteCancel">Cancelar</button>
+      <button class="btn" id="noteSave">Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog-bg" id="exportDialogBg">
+  <div class="dialog">
+    <h3>Minhas anotações e grifos</h3>
+    <p class="muted" style="margin-top:0">Não consegui salvar o arquivo automaticamente aqui. Copie o texto abaixo:</p>
+    <textarea id="exportText" readonly style="min-height:220px;font-family:monospace;font-size:12.5px"></textarea>
+    <div class="row">
+      <button class="btn" id="exportDialogClose">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<nav class="tabs" aria-label="Navegação principal">
+  <button data-go="home" class="active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    Início
+  </button>
+  <button data-go="bible">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+    Bíblia
+  </button>
+  <button data-go="notes">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
+    Notas
+  </button>
+  <button data-go="dictionary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    Dicionário
+  </button>
+</nav>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+// ---------- Texto bíblico real (Bíblia Livre / Almeida 1819, domínio público, CC BY 4.0) ----------
+// Fonte: Bíblia Livre (BLIVRE), © Diego Santos, Mario Sérgio e Marco Teles,
+// http://sites.google.com/site/biblialivre/ — licença CC BY 4.0 Brasil.
+// Texto carregado sob demanda (por livro) a partir de arquivos em /bible, não digitado à mão,
+// para garantir que o conteúdo bíblico seja o texto real, e não algo gerado.
+var BIBLE = {};          // cache: BIBLE[livro][capitulo] = [{n,t}, ...]
+var BIBLE_LOADING = {};  // livro -> array de callbacks aguardando o carregamento
+
+function bookFileNumber(book){
+  for(var i=0;i<BOOK_CHAPTERS.length;i++){ if(BOOK_CHAPTERS[i][0] === book) return i+1; }
+  return null;
+}
+function pad2(n){ return n<10 ? "0"+n : ""+n; }
+
+// status do callback: "ok" (texto carregado), "missing" (livro sem texto disponível
+// ainda, ex.: apócrifos) ou "error" (falha de rede ao buscar um livro que existe).
+function loadBook(book, cb){
+  if(BIBLE[book]){ cb("ok"); return; }
+  var num = bookFileNumber(book);
+  if(!num){ cb("missing"); return; }
+  if(BIBLE_LOADING[book]){ BIBLE_LOADING[book].push(cb); return; }
+  BIBLE_LOADING[book] = [cb];
+  var url = "bible/b" + pad2(num) + ".json";
+  fetch(url).then(function(r){
+    if(!r.ok) throw new Error("http "+r.status);
+    return r.json();
+  }).then(function(data){
+    var chapters = {};
+    Object.keys(data.chapters||{}).forEach(function(ch){
+      chapters[ch] = data.chapters[ch].map(function(pair){ return {n:pair[0], t:pair[1]}; });
+    });
+    BIBLE[book] = chapters;
+    var cbs = BIBLE_LOADING[book]; delete BIBLE_LOADING[book];
+    cbs.forEach(function(f){ f("ok"); });
+  }).catch(function(){
+    var cbs = BIBLE_LOADING[book]; delete BIBLE_LOADING[book];
+    cbs.forEach(function(f){ f("error"); });
+  });
+}
+
+// ---------- Plano "Bíblia em 1 ano": gerado a partir da contagem real de capítulos ----------
+// Números de capítulos de cada um dos 66 livros (fato estrutural, de domínio público).
+var BOOK_CHAPTERS = [
+  ["Gênesis",50],["Êxodo",40],["Levítico",27],["Números",36],["Deuteronômio",34],
+  ["Josué",24],["Juízes",21],["Rute",4],["1 Samuel",31],["2 Samuel",24],
+  ["1 Reis",22],["2 Reis",25],["1 Crônicas",29],["2 Crônicas",36],["Esdras",10],
+  ["Neemias",13],["Ester",10],["Jó",42],["Salmos",150],["Provérbios",31],
+  ["Eclesiastes",12],["Cânticos",8],["Isaías",66],["Jeremias",52],["Lamentações",5],
+  ["Ezequiel",48],["Daniel",12],["Oséias",14],["Joel",3],["Amós",9],
+  ["Obadias",1],["Jonas",4],["Miquéias",7],["Naum",3],["Habacuque",3],
+  ["Sofonias",3],["Ageu",2],["Zacarias",14],["Malaquias",4],
+  ["Mateus",28],["Marcos",16],["Lucas",24],["João",21],["Atos",28],
+  ["Romanos",16],["1 Coríntios",16],["2 Coríntios",13],["Gálatas",6],["Efésios",6],
+  ["Filipenses",4],["Colossenses",4],["1 Tessalonicenses",5],["2 Tessalonicenses",3],
+  ["1 Timóteo",6],["2 Timóteo",4],["Tito",3],["Filemom",1],["Hebreus",13],
+  ["Tiago",5],["1 Pedro",5],["2 Pedro",3],["1 João",5],["2 João",1],
+  ["3 João",1],["Judas",1],["Apocalipse",22]
+];
+
+function buildBibleInOneYear(){
+  var units = [];
+  BOOK_CHAPTERS.forEach(function(b){
+    for(var c=1;c<=b[1];c++) units.push({book:b[0], chap:c});
+  });
+  var totalDays = 365, n = units.length, days = [];
+  for(var d=0; d<totalDays; d++){
+    var start = Math.floor(d*n/totalDays);
+    var end = Math.floor((d+1)*n/totalDays) - 1;
+    if(end < start) end = start;
+    var first = units[start], last = units[end];
+    var ref;
+    if(first.book === last.book){
+      ref = first.chap===last.chap ? (first.book+" "+first.chap) : (first.book+" "+first.chap+"–"+last.chap);
+    } else {
+      ref = first.book+" "+first.chap+" – "+last.book+" "+last.chap;
+    }
+    days.push({ label:"Dia "+(d+1), ref:ref, text:"Leitura de hoje: "+ref+".", openBook:first.book, openChap:first.chap });
+  }
+  return days;
+}
+
+var PARASHOT = [
+  {name:"Bereshit", desc:"A criação do mundo e do ser humano.",
+   t:{book:"Gênesis",chap:1,ref:"Gênesis 1:1–6:8"}, h:{book:"Isaías",chap:42,ref:"Isaías 42:5–43:11"}, n:{book:"João",chap:1,ref:"João 1"}},
+  {name:"Noach", desc:"O dilúvio, a arca e a torre de Babel.",
+   t:{book:"Gênesis",chap:6,ref:"Gênesis 6:9–11:32"}, h:{book:"Isaías",chap:54,ref:"Isaías 54:1–55:5"}, n:{book:"1 Pedro",chap:3,ref:"1 Pedro 3"}},
+  {name:"Lekh Lekha", desc:"O chamado de Abraão e a aliança.",
+   t:{book:"Gênesis",chap:12,ref:"Gênesis 12:1–17:27"}, h:{book:"Isaías",chap:40,ref:"Isaías 40:27–41:16"}, n:{book:"Romanos",chap:4,ref:"Romanos 4"}},
+  {name:"Vayera", desc:"Os três visitantes, Sodoma e a entrega de Isaque.",
+   t:{book:"Gênesis",chap:18,ref:"Gênesis 18:1–22:24"}, h:{book:"2 Reis",chap:4,ref:"2 Reis 4:1–37"}, n:{book:"Hebreus",chap:11,ref:"Hebreus 11"}},
+  {name:"Chayei Sarah", desc:"Morte de Sara e o casamento de Isaque e Rebeca.",
+   t:{book:"Gênesis",chap:23,ref:"Gênesis 23:1–25:18"}, h:{book:"1 Reis",chap:1,ref:"1 Reis 1:1–31"}, n:{book:"João",chap:4,ref:"João 4"}},
+  {name:"Toldot", desc:"Jacó e Esaú; a bênção roubada.",
+   t:{book:"Gênesis",chap:25,ref:"Gênesis 25:19–28:9"}, h:{book:"Malaquias",chap:1,ref:"Malaquias 1:1–2:7"}, n:{book:"Romanos",chap:9,ref:"Romanos 9"}},
+  {name:"Vayetzei", desc:"A escada de Jacó e os anos com Labão.",
+   t:{book:"Gênesis",chap:28,ref:"Gênesis 28:10–32:3"}, h:{book:"Oséias",chap:12,ref:"Oséias 12:13–14:10"}, n:{book:"João",chap:1,ref:"João 1"}},
+  {name:"Vayishlach", desc:"Jacó luta com o anjo e se reconcilia com Esaú.",
+   t:{book:"Gênesis",chap:32,ref:"Gênesis 32:4–36:43"}, h:{book:"Oséias",chap:11,ref:"Oséias 11:7–12:12"}, n:{book:"Mateus",chap:5,ref:"Mateus 5"}},
+  {name:"Vayeshev", desc:"José é vendido pelos irmãos.",
+   t:{book:"Gênesis",chap:37,ref:"Gênesis 37:1–40:23"}, h:{book:"Amós",chap:2,ref:"Amós 2:6–3:8"}, n:{book:"Atos",chap:7,ref:"Atos 7"}},
+  {name:"Miketz", desc:"José interpreta sonhos e é exaltado no Egito.",
+   t:{book:"Gênesis",chap:41,ref:"Gênesis 41:1–44:17"}, h:{book:"1 Reis",chap:3,ref:"1 Reis 3:15–4:1"}, n:{book:"Filipenses",chap:2,ref:"Filipenses 2"}},
+  {name:"Vayigash", desc:"José se revela aos irmãos.",
+   t:{book:"Gênesis",chap:44,ref:"Gênesis 44:18–47:27"}, h:{book:"Ezequiel",chap:37,ref:"Ezequiel 37:15–28"}, n:{book:"Atos",chap:7,ref:"Atos 7"}},
+  {name:"Vayechi", desc:"Jacó abençoa os filhos e morre no Egito.",
+   t:{book:"Gênesis",chap:47,ref:"Gênesis 47:28–50:26"}, h:{book:"1 Reis",chap:2,ref:"1 Reis 2:1–12"}, n:{book:"Hebreus",chap:11,ref:"Hebreus 11"}},
+  {name:"Shemot", desc:"Nascimento de Moisés e a sarça ardente.",
+   t:{book:"Êxodo",chap:1,ref:"Êxodo 1:1–6:1"}, h:{book:"Isaías",chap:27,ref:"Isaías 27:6–28:13; 29:22-23"}, n:{book:"Atos",chap:7,ref:"Atos 7"}},
+  {name:"Va'eira", desc:"Início das pragas contra o Egito.",
+   t:{book:"Êxodo",chap:6,ref:"Êxodo 6:2–9:35"}, h:{book:"Ezequiel",chap:28,ref:"Ezequiel 28:25–29:21"}, n:{book:"Romanos",chap:9,ref:"Romanos 9"}},
+  {name:"Bo", desc:"Últimas pragas e a instituição da Páscoa.",
+   t:{book:"Êxodo",chap:10,ref:"Êxodo 10:1–13:16"}, h:{book:"Jeremias",chap:46,ref:"Jeremias 46:13–28"}, n:{book:"1 Coríntios",chap:5,ref:"1 Coríntios 5"}},
+  {name:"Beshalach", desc:"A travessia do Mar Vermelho e o maná.",
+   t:{book:"Êxodo",chap:13,ref:"Êxodo 13:17–17:16"}, h:{book:"Juízes",chap:4,ref:"Juízes 4:4–5:31"}, n:{book:"1 Coríntios",chap:10,ref:"1 Coríntios 10"}},
+  {name:"Yitro", desc:"Conselho de Jetro e os Dez Mandamentos no Sinai.",
+   t:{book:"Êxodo",chap:18,ref:"Êxodo 18:1–20:23"}, h:{book:"Isaías",chap:6,ref:"Isaías 6:1–7:6; 9:5-6"}, n:{book:"Hebreus",chap:12,ref:"Hebreus 12"}},
+  {name:"Mishpatim", desc:"Leis civis e a aliança selada com sangue.",
+   t:{book:"Êxodo",chap:21,ref:"Êxodo 21:1–24:18"}, h:{book:"Jeremias",chap:34,ref:"Jeremias 34:8–22; 33:25-26"}, n:{book:"Hebreus",chap:9,ref:"Hebreus 9"}},
+  {name:"Terumah", desc:"As ofertas e o projeto do tabernáculo.",
+   t:{book:"Êxodo",chap:25,ref:"Êxodo 25:1–27:19"}, h:{book:"1 Reis",chap:5,ref:"1 Reis 5:26–6:13"}, n:{book:"Hebreus",chap:8,ref:"Hebreus 8"}},
+  {name:"Tetzaveh", desc:"As vestes sacerdotais e o óleo da lâmpada.",
+   t:{book:"Êxodo",chap:27,ref:"Êxodo 27:20–30:10"}, h:{book:"Ezequiel",chap:43,ref:"Ezequiel 43:10–27"}, n:{book:"Hebreus",chap:7,ref:"Hebreus 7"}},
+  {name:"Ki Tisa", desc:"O bezerro de ouro e a renovação das tábuas.",
+   t:{book:"Êxodo",chap:30,ref:"Êxodo 30:11–34:35"}, h:{book:"1 Reis",chap:18,ref:"1 Reis 18:1–39"}, n:{book:"2 Coríntios",chap:3,ref:"2 Coríntios 3"}},
+  {name:"Vayakhel", desc:"O povo traz ofertas voluntárias para o tabernáculo.",
+   t:{book:"Êxodo",chap:35,ref:"Êxodo 35:1–38:20"}, h:{book:"1 Reis",chap:7,ref:"1 Reis 7:40–50"}, n:{book:"2 Coríntios",chap:9,ref:"2 Coríntios 9"}},
+  {name:"Pekudei", desc:"O tabernáculo é concluído e a glória de Deus o enche.",
+   t:{book:"Êxodo",chap:38,ref:"Êxodo 38:21–40:38"}, h:{book:"1 Reis",chap:7,ref:"1 Reis 7:51–8:21"}, n:{book:"João",chap:1,ref:"João 1"}},
+  {name:"Vayikra", desc:"Instituição dos sacrifícios.",
+   t:{book:"Levítico",chap:1,ref:"Levítico 1:1–5:26"}, h:{book:"Isaías",chap:43,ref:"Isaías 43:21–44:23"}, n:{book:"Hebreus",chap:10,ref:"Hebreus 10"}},
+  {name:"Tzav", desc:"Instruções aos sacerdotes e o fogo perpétuo.",
+   t:{book:"Levítico",chap:6,ref:"Levítico 6:1–8:36"}, h:{book:"Jeremias",chap:7,ref:"Jeremias 7:21–8:3; 9:22-23"}, n:{book:"Hebreus",chap:13,ref:"Hebreus 13"}},
+  {name:"Shemini", desc:"Nadabe e Abiú, e as leis de alimentos puros.",
+   t:{book:"Levítico",chap:9,ref:"Levítico 9:1–11:47"}, h:{book:"2 Samuel",chap:6,ref:"2 Samuel 6:1–7:17"}, n:{book:"Atos",chap:10,ref:"Atos 10"}},
+  {name:"Tazria", desc:"Purificação após o parto e leis sobre doenças de pele.",
+   t:{book:"Levítico",chap:12,ref:"Levítico 12:1–13:59"}, h:{book:"2 Reis",chap:4,ref:"2 Reis 4:42–5:19"}, n:{book:"Lucas",chap:2,ref:"Lucas 2"}},
+  {name:"Metzora", desc:"Ritual de purificação do leproso.",
+   t:{book:"Levítico",chap:14,ref:"Levítico 14:1–15:33"}, h:{book:"2 Reis",chap:7,ref:"2 Reis 7:3–20"}, n:{book:"Lucas",chap:17,ref:"Lucas 17"}},
+  {name:"Acharei Mot", desc:"O Dia da Expiação (Yom Kipur).",
+   t:{book:"Levítico",chap:16,ref:"Levítico 16:1–18:30"}, h:{book:"Ezequiel",chap:22,ref:"Ezequiel 22:1–19"}, n:{book:"Hebreus",chap:9,ref:"Hebreus 9"}},
+  {name:"Kedoshim", desc:"\"Sejam santos\" e \"ama o teu próximo como a ti mesmo\".",
+   t:{book:"Levítico",chap:19,ref:"Levítico 19:1–20:27"}, h:{book:"Amós",chap:9,ref:"Amós 9:7–15"}, n:{book:"Mateus",chap:22,ref:"Mateus 22"}},
+  {name:"Emor", desc:"Regras sacerdotais e as festas do Senhor.",
+   t:{book:"Levítico",chap:21,ref:"Levítico 21:1–24:23"}, h:{book:"Ezequiel",chap:44,ref:"Ezequiel 44:15–31"}, n:{book:"1 Coríntios",chap:15,ref:"1 Coríntios 15"}},
+  {name:"Behar", desc:"O ano sabático e o Jubileu.",
+   t:{book:"Levítico",chap:25,ref:"Levítico 25:1–26:2"}, h:{book:"Jeremias",chap:32,ref:"Jeremias 32:6–27"}, n:{book:"Lucas",chap:4,ref:"Lucas 4"}},
+  {name:"Bechukotai", desc:"Bênçãos e maldições pela obediência à aliança.",
+   t:{book:"Levítico",chap:26,ref:"Levítico 26:3–27:34"}, h:{book:"Jeremias",chap:16,ref:"Jeremias 16:19–17:14"}, n:{book:"Gálatas",chap:3,ref:"Gálatas 3"}},
+  {name:"Bamidbar", desc:"O censo e a organização das tribos.",
+   t:{book:"Números",chap:1,ref:"Números 1:1–4:20"}, h:{book:"Oséias",chap:2,ref:"Oséias 2:1–22"}, n:{book:"Apocalipse",chap:7,ref:"Apocalipse 7"}},
+  {name:"Nasso", desc:"O voto de nazireu e a bênção sacerdotal.",
+   t:{book:"Números",chap:4,ref:"Números 4:21–7:89"}, h:{book:"Juízes",chap:13,ref:"Juízes 13:2–25"}, n:{book:"Lucas",chap:1,ref:"Lucas 1"}},
+  {name:"Beha'alotcha", desc:"O acender da menorá e o desafio de Miriã.",
+   t:{book:"Números",chap:8,ref:"Números 8:1–12:16"}, h:{book:"Zacarias",chap:2,ref:"Zacarias 2:14–4:7"}, n:{book:"Apocalipse",chap:1,ref:"Apocalipse 1"}},
+  {name:"Shelach", desc:"Os doze espias e a incredulidade do povo.",
+   t:{book:"Números",chap:13,ref:"Números 13:1–15:41"}, h:{book:"Josué",chap:2,ref:"Josué 2:1–24"}, n:{book:"Hebreus",chap:3,ref:"Hebreus 3"}},
+  {name:"Korach", desc:"A rebelião de Coré contra Moisés e Arão.",
+   t:{book:"Números",chap:16,ref:"Números 16:1–18:32"}, h:{book:"1 Samuel",chap:11,ref:"1 Samuel 11:14–12:22"}, n:{book:"Judas",chap:1,ref:"Judas 1"}},
+  {name:"Chukat", desc:"A vaca vermelha, a rocha ferida e a serpente de bronze.",
+   t:{book:"Números",chap:19,ref:"Números 19:1–22:1"}, h:{book:"Juízes",chap:11,ref:"Juízes 11:1–33"}, n:{book:"João",chap:3,ref:"João 3"}},
+  {name:"Balak", desc:"Balaão e sua jumenta; a bênção em vez da maldição.",
+   t:{book:"Números",chap:22,ref:"Números 22:2–25:9"}, h:{book:"Miquéias",chap:5,ref:"Miquéias 5:6–6:8"}, n:{book:"2 Pedro",chap:2,ref:"2 Pedro 2"}},
+  {name:"Pinchas", desc:"O zelo de Fineias e a aliança de paz.",
+   t:{book:"Números",chap:25,ref:"Números 25:10–30:1"}, h:{book:"1 Reis",chap:18,ref:"1 Reis 18:46–19:21"}, n:{book:"Apocalipse",chap:2,ref:"Apocalipse 2"}},
+  {name:"Matot", desc:"Leis sobre votos e a guerra contra Midiã.",
+   t:{book:"Números",chap:30,ref:"Números 30:2–32:42"}, h:{book:"Jeremias",chap:1,ref:"Jeremias 1:1–2:3"}, n:{book:"Mateus",chap:5,ref:"Mateus 5"}},
+  {name:"Masei", desc:"As etapas da jornada e as cidades de refúgio.",
+   t:{book:"Números",chap:33,ref:"Números 33:1–36:13"}, h:{book:"Jeremias",chap:2,ref:"Jeremias 2:4–28; 3:4"}, n:{book:"Hebreus",chap:6,ref:"Hebreus 6"}},
+  {name:"Devarim", desc:"Moisés relembra a jornada no deserto.",
+   t:{book:"Deuteronômio",chap:1,ref:"Deuteronômio 1:1–3:22"}, h:{book:"Isaías",chap:1,ref:"Isaías 1:1–27"}, n:{book:"Atos",chap:7,ref:"Atos 7"}},
+  {name:"Va'etchanan", desc:"O Shemá: \"ama o Senhor teu Deus de todo o coração\".",
+   t:{book:"Deuteronômio",chap:3,ref:"Deuteronômio 3:23–7:11"}, h:{book:"Isaías",chap:40,ref:"Isaías 40:1–26"}, n:{book:"Marcos",chap:12,ref:"Marcos 12"}},
+  {name:"Eikev", desc:"\"Não só de pão viverá o homem\".",
+   t:{book:"Deuteronômio",chap:7,ref:"Deuteronômio 7:12–11:25"}, h:{book:"Isaías",chap:49,ref:"Isaías 49:14–51:3"}, n:{book:"Mateus",chap:4,ref:"Mateus 4"}},
+  {name:"Re'eh", desc:"Bênção e maldição; o dízimo e a generosidade com o pobre.",
+   t:{book:"Deuteronômio",chap:11,ref:"Deuteronômio 11:26–16:17"}, h:{book:"Isaías",chap:54,ref:"Isaías 54:11–55:5"}, n:{book:"2 Coríntios",chap:8,ref:"2 Coríntios 8"}},
+  {name:"Shoftim", desc:"\"Buscarás a justiça\"; juízes e testemunhas.",
+   t:{book:"Deuteronômio",chap:16,ref:"Deuteronômio 16:18–21:9"}, h:{book:"Isaías",chap:51,ref:"Isaías 51:12–52:12"}, n:{book:"Tiago",chap:2,ref:"Tiago 2"}},
+  {name:"Ki Teitzei", desc:"Diversas leis éticas do dia a dia.",
+   t:{book:"Deuteronômio",chap:21,ref:"Deuteronômio 21:10–25:19"}, h:{book:"Isaías",chap:54,ref:"Isaías 54:1–10"}, n:{book:"Mateus",chap:5,ref:"Mateus 5"}},
+  {name:"Ki Tavo", desc:"A declaração das primícias; bênçãos e maldições.",
+   t:{book:"Deuteronômio",chap:26,ref:"Deuteronômio 26:1–29:8"}, h:{book:"Isaías",chap:60,ref:"Isaías 60:1–22"}, n:{book:"Tiago",chap:1,ref:"Tiago 1"}},
+  {name:"Nitzavim", desc:"\"Escolhe a vida\"; a palavra está perto de ti.",
+   t:{book:"Deuteronômio",chap:29,ref:"Deuteronômio 29:9–30:20"}, h:{book:"Isaías",chap:61,ref:"Isaías 61:10–63:9"}, n:{book:"Romanos",chap:10,ref:"Romanos 10"}},
+  {name:"Vayeilech", desc:"Último discurso de Moisés: \"sê forte e corajoso\".",
+   t:{book:"Deuteronômio",chap:31,ref:"Deuteronômio 31:1–30"}, h:{book:"Isaías",chap:55,ref:"Isaías 55:6–56:8"}, n:{book:"2 Timóteo",chap:4,ref:"2 Timóteo 4"}},
+  {name:"Ha'azinu", desc:"O Cântico de Moisés.",
+   t:{book:"Deuteronômio",chap:32,ref:"Deuteronômio 32:1–52"}, h:{book:"2 Samuel",chap:22,ref:"2 Samuel 22:1–51"}, n:{book:"Apocalipse",chap:15,ref:"Apocalipse 15"}},
+  {name:"Vezot Haberachah", desc:"Moisés abençoa as tribos, morre, e Josué assume.",
+   t:{book:"Deuteronômio",chap:33,ref:"Deuteronômio 33:1–34:12"}, h:{book:"Josué",chap:1,ref:"Josué 1:1–18"}, n:{book:"Judas",chap:1,ref:"Judas 1"}},
+];
+
+function parashaDays(rows){
+  return rows.map(function(row, i){
+    return {
+      label: "Semana " + (i+1) + " — " + row.name,
+      text: row.desc,
+      readings: [
+        { title: "Torá: " + row.t.ref, book: row.t.book, chap: row.t.chap },
+        { title: "Haftará: " + row.h.ref, book: row.h.book, chap: row.h.chap },
+        { title: "Brit Hadashá: " + row.n.ref, book: row.n.book, chap: row.n.chap }
+      ]
+    };
+  });
+}
+
+function themeDays(items){
+  return items.map(function(it, i){
+    return { label:"Dia "+(i+1), ref:it.ref, text:it.ref+" — "+it.text, reflect:it.reflect, openBook:it.book, openChap:it.chap };
+  });
+}
+
+var PLANS = [
+  { id:"biblia-1-ano", name:"Bíblia em 1 ano", days: buildBibleInOneYear() },
+  { id:"parasha-semanal", name:"Ciclo da Torá — Parashá Semanal", days: parashaDays(PARASHOT) },
+  { id:"tema-alegria", name:"Alegria", days: themeDays([
+    {ref:"Salmos 16:11", book:"Salmos", chap:16, text:"Na presença de Deus há fartura de alegria.", reflect:"Onde eu busco alegria hoje: nas circunstâncias ou na presença de Deus?"},
+    {ref:"Filipenses 4:4", book:"Filipenses", chap:4, text:"Regozijar-se no Senhor sempre, não só quando tudo vai bem.", reflect:"Consigo me alegrar mesmo num dia difícil? O que isso exigiria de mim?"},
+    {ref:"João 15:11", book:"João", chap:15, text:"Jesus quer que o seu gozo seja completo em nós.", reflect:"O que tem roubado minha alegria ultimamente?"},
+    {ref:"Tiago 1:2", book:"Tiago", chap:1, text:"Alegria mesmo em meio a provações.", reflect:"Consigo enxergar algum propósito numa dificuldade atual?"},
+    {ref:"Provérbios 17:22", book:"Provérbios", chap:17, text:"O coração alegre é remédio para o corpo.", reflect:"O que hoje alimenta meu coração: alegria ou desânimo?"}
+  ])},
+  { id:"tema-perdao", name:"Perdão", days: themeDays([
+    {ref:"Mateus 6:14-15", book:"Mateus", chap:6, text:"Perdoar como condição para sermos perdoados.", reflect:"Existe alguém que eu ainda não perdoei de verdade?"},
+    {ref:"Efésios 4:32", book:"Efésios", chap:4, text:"Perdoar uns aos outros como Deus nos perdoou.", reflect:"Como Deus me perdoou, e isso muda como eu devo perdoar?"},
+    {ref:"Colossenses 3:13", book:"Colossenses", chap:3, text:"Suportar e perdoar quando há queixa contra alguém.", reflect:"O que me impede de deixar essa queixa ir embora?"},
+    {ref:"Salmos 103:12", book:"Salmos", chap:103, text:"Deus afasta de nós as nossas transgressões.", reflect:"Eu trato meus próprios erros com a mesma graça que peço para mim?"},
+    {ref:"1 João 1:9", book:"1 João", chap:1, text:"Confessar para ser purificado.", reflect:"Há algo que eu venho evitando confessar, a Deus ou a alguém?"}
+  ])},
+  { id:"tema-saude-emocional", name:"Saúde emocional", days: themeDays([
+    {ref:"Salmos 34:18", book:"Salmos", chap:34, text:"Deus perto de quem tem o coração quebrantado.", reflect:"Em que área do meu coração eu preciso sentir Deus mais perto hoje?"},
+    {ref:"Mateus 11:28", book:"Mateus", chap:11, text:"Convite para quem está cansado e sobrecarregado.", reflect:"O que está me cansando mais nesta fase da vida?"},
+    {ref:"Salmos 42:11", book:"Salmos", chap:42, text:"Falar com a própria alma em vez de só sentir o que ela sente.", reflect:"O que eu diria para mim mesmo se fosse um amigo me aconselhando?"},
+    {ref:"Filipenses 4:6-7", book:"Filipenses", chap:4, text:"Trocar ansiedade por oração e receber paz.", reflect:"O que estou carregando sozinho que poderia entregar pela oração?"},
+    {ref:"Provérbios 17:22", book:"Provérbios", chap:17, text:"Coração alegre como remédio.", reflect:"O que tem sido remédio de verdade para o meu coração ultimamente?"}
+  ])},
+  { id:"tema-fidelidade", name:"Fidelidade", days: themeDays([
+    {ref:"Lamentações 3:22-23", book:"Lamentações", chap:3, text:"Misericórdias novas a cada manhã.", reflect:"Em que área da minha vida eu preciso de um recomeço hoje?"},
+    {ref:"1 Coríntios 1:9", book:"1 Coríntios", chap:1, text:"Deus é fiel ao chamado que fez.", reflect:"Eu confio que Deus termina o que começou em mim?"},
+    {ref:"2 Timóteo 2:13", book:"2 Timóteo", chap:2, text:"A fidelidade de Deus não depende da minha.", reflect:"Isso muda como eu me vejo nos meus próprios erros?"},
+    {ref:"Provérbios 3:3", book:"Provérbios", chap:3, text:"Guardar a fidelidade como algo escrito no coração.", reflect:"Sou uma pessoa de palavra, que cumpre o que promete?"},
+    {ref:"Salmos 36:5", book:"Salmos", chap:36, text:"A fidelidade de Deus chega até as nuvens.", reflect:"Onde na minha vida já vi a fidelidade de Deus até hoje?"}
+  ])},
+  { id:"tema-confianca", name:"Confiança", days: themeDays([
+    {ref:"Provérbios 3:5-6", book:"Provérbios", chap:3, text:"Confiar no Senhor e não só no próprio entendimento.", reflect:"Onde estou tentando resolver tudo sozinho, sem entregar a Deus?"},
+    {ref:"Isaías 26:3", book:"Isaías", chap:26, text:"Paz para quem mantém a mente firme em Deus.", reflect:"No que minha mente tem ficado presa ultimamente?"},
+    {ref:"Jeremias 17:7", book:"Jeremias", chap:17, text:"Bendito quem confia no Senhor.", reflect:"O que eu preciso soltar das minhas mãos esta semana?"},
+    {ref:"Salmos 56:3", book:"Salmos", chap:56, text:"Escolher confiar justamente no momento do medo.", reflect:"Qual medo específico eu quero entregar hoje?"},
+    {ref:"Salmos 9:10", book:"Salmos", chap:9, text:"Quem conhece o nome de Deus não é abandonado.", reflect:"O que me ajuda a lembrar que não estou sozinho?"}
+  ])},
+  { id:"tema-caridade", name:"Caridade", days: themeDays([
+    {ref:"1 Coríntios 13:4-7", book:"1 Coríntios", chap:13, text:"A descrição completa do amor que serve.", reflect:"Qual característica desse amor é mais difícil para mim viver?"},
+    {ref:"1 João 4:7", book:"1 João", chap:4, text:"Amar porque o amor vem de Deus.", reflect:"Quem precisa receber de mim um gesto concreto de amor hoje?"},
+    {ref:"Gálatas 5:13", book:"Gálatas", chap:5, text:"Usar a liberdade para servir, não só para si mesmo.", reflect:"Em que eu tenho usado minha liberdade só para mim?"},
+    {ref:"Provérbios 19:17", book:"Provérbios", chap:19, text:"Cuidar do pobre como emprestar ao próprio Senhor.", reflect:"Como posso ser generoso essa semana, com tempo ou recursos?"},
+    {ref:"Mateus 25:40", book:"Mateus", chap:25, text:"O que fazemos ao mais pequeno, fazemos a Jesus.", reflect:"Quem ao meu redor costuma passar despercebido?"}
+  ])},
+  { id:"tema-humildade", name:"Humildade", days: themeDays([
+    {ref:"Tiago 4:10", book:"Tiago", chap:4, text:"Humilhar-se diante de Deus para ser exaltado por Ele.", reflect:"Onde eu tenho tentado me exaltar pelas minhas próprias forças?"},
+    {ref:"Filipenses 2:3", book:"Filipenses", chap:2, text:"Considerar os outros superiores a si mesmo.", reflect:"Com quem eu tenho competido em vez de servir?"},
+    {ref:"Provérbios 22:4", book:"Provérbios", chap:22, text:"Humildade e temor do Senhor trazem riqueza de vida.", reflect:"O que eu ganharia se soltasse um pouco do meu orgulho hoje?"},
+    {ref:"Miquéias 6:8", book:"Miquéias", chap:6, text:"Praticar a justiça, amar a benignidade, andar humildemente.", reflect:"Qual dessas três eu mais preciso praticar agora?"},
+    {ref:"1 Pedro 5:6", book:"1 Pedro", chap:5, text:"Humilhar-se debaixo da mão de Deus, no tempo certo.", reflect:"Tenho pressa de resolver algo que talvez seja hora de esperar?"}
+  ])},
+  { id:"tema-carater", name:"Correção de caráter", days: themeDays([
+    {ref:"Salmos 139:23-24", book:"Salmos", chap:139, text:"Pedir a Deus que examine o próprio coração.", reflect:"Se Deus sondasse meu coração hoje, o que ele mostraria primeiro?"},
+    {ref:"2 Coríntios 13:5", book:"2 Coríntios", chap:13, text:"Examinar-se a si mesmo.", reflect:"Há alguma área da minha vida que eu evito examinar?"},
+    {ref:"Provérbios 27:17", book:"Provérbios", chap:27, text:"Uma pessoa afia a outra, como o ferro.", reflect:"Quem tem me ajudado a crescer, mesmo quando dói ouvir?"},
+    {ref:"Hebreus 12:11", book:"Hebreus", chap:12, text:"A correção dói no momento, mas depois gera bons frutos.", reflect:"Que correção recente, por mais difícil, já trouxe fruto na minha vida?"},
+    {ref:"Gálatas 6:1", book:"Gálatas", chap:6, text:"Encaminhar o outro com mansidão, cuidando de si mesmo também.", reflect:"Como eu reajo quando alguém aponta um erro meu?"}
+  ])}
+];
+
+// ---------- Armazenamento local ----------
+var STORE_KEY = "biblia_proto_v1";
+function loadStore(){
+  try{
+    var raw = localStorage.getItem(STORE_KEY);
+    if(!raw) throw 0;
+    var d = JSON.parse(raw);
+    if(!d || typeof d !== "object") throw 0;
+    d.highlights = d.highlights || {};
+    d.notes = d.notes || {};
+    d.plan = d.plan || null;
+    d.planProgress = d.planProgress || {};
+    d.readChapters = d.readChapters || {};
+    d.streak = d.streak || { count:0, lastDate:null };
+    d.themeMode = d.themeMode || "auto";
+    d.verseFontSize = d.verseFontSize || 17;
+    d.reminder = d.reminder || { enabled:false, time:"08:00", lastFired:null };
+    return d;
+  }catch(e){
+    return {
+      highlights:{}, notes:{}, plan:null, planProgress:{},
+      readChapters:{}, streak:{count:0,lastDate:null}, themeMode:"auto",
+      verseFontSize:17, reminder:{enabled:false,time:"08:00",lastFired:null}
+    };
+  }
+}
+var state = loadStore();
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){ /* sem storage disponível: segue só na memória */ }
+}
+
+// ---------- Dicionário bíblico (glossário inicial, para o protótipo) ----------
+var DICTIONARY = [
+  {t:"Mesias", c:"Título", d:"Palavra hebraica que significa \"ungido\". Refere-se ao enviado de Deus para salvar o seu povo; em grego, o equivalente é \"Cristo\"."},
+  {t:"Cristo", c:"Título", d:"Forma grega de Mesias (\"ungido\"); usado como título de Jesus, não como sobrenome."},
+  {t:"Evangelho", c:"Conceito", d:"Palavra que significa \"boas novas\". É a mensagem central da fé cristã e também o nome dos quatro primeiros livros do Novo Testamento."},
+  {t:"Graça", c:"Conceito", d:"Favor imerecido de Deus para com o ser humano: receber algo bom que não foi ganho por mérito próprio."},
+  {t:"Fé", c:"Conceito", d:"Confiança e convicção em Deus e nas suas promessas, mesmo sem ver tudo comprovado."},
+  {t:"Arrependimento", c:"Conceito", d:"Mudança de direção: reconhecer um erro, virar as costas para ele e seguir um novo caminho."},
+  {t:"Redenção", c:"Conceito", d:"Ato de resgatar algo que estava perdido; descreve a salvação como um resgate pago por Deus."},
+  {t:"Salvação", c:"Conceito", d:"Livramento do pecado e de suas consequências, por meio da obra de Jesus."},
+  {t:"Pecado", c:"Conceito", d:"Pensamento, atitude ou ação contrária à vontade de Deus; literalmente, \"errar o alvo\"."},
+  {t:"Santificação", c:"Conceito", d:"Processo de se tornar cada vez mais parecido com o caráter de Deus ao longo da vida."},
+  {t:"Justificação", c:"Conceito", d:"Ser declarado justo diante de Deus, não por mérito próprio, mas pela fé."},
+  {t:"Aliança", c:"Conceito", d:"Acordo solene entre Deus e o seu povo, com promessas de ambos os lados. A Bíblia se divide em Antiga e Nova Aliança."},
+  {t:"Trindade", c:"Conceito", d:"Ensino de que Deus é um só e se revela em três pessoas: Pai, Filho e Espírito Santo."},
+  {t:"Espírito Santo", c:"Título", d:"A terceira pessoa da Trindade, que habita e fortalece os cristãos no dia a dia."},
+  {t:"Reino de Deus", c:"Conceito", d:"O governo e a presença de Deus agindo no mundo e no coração das pessoas; tema central da pregação de Jesus."},
+  {t:"Discípulo", c:"Título", d:"Aquele que aprende e segue os ensinamentos de um mestre; no Novo Testamento, quem segue Jesus."},
+  {t:"Apóstolo", c:"Título", d:"Palavra que significa \"enviado\"; título dado aos primeiros líderes escolhidos por Jesus."},
+  {t:"Profeta", c:"Título", d:"Pessoa que fala em nome de Deus ao povo, anunciando correção, consolo ou o que ainda vai acontecer."},
+  {t:"Parábola", c:"Conceito", d:"História simples do dia a dia usada por Jesus para ensinar uma verdade espiritual mais profunda."},
+  {t:"Fariseus", c:"Grupo", d:"Grupo religioso judaico da época de Jesus, conhecido por seguir rigorosamente a lei e as tradições."},
+  {t:"Saduceus", c:"Grupo", d:"Grupo religioso judaico ligado ao templo e às famílias sacerdotais, que não acreditava na ressurreição."},
+  {t:"Escribas", c:"Grupo", d:"Especialistas em copiar e interpretar a lei judaica, respeitados como mestres religiosos."},
+  {t:"Samaritanos", c:"Grupo", d:"Povo da região da Samaria, com quem os judeus da época tinham forte rivalidade religiosa e cultural."},
+  {t:"Gentios", c:"Grupo", d:"Termo usado para designar quem não era judeu de nascimento."},
+  {t:"Circuncisão", c:"Prática", d:"Sinal físico da aliança entre Deus e o povo de Israel, feito nos recém-nascidos do sexo masculino."},
+  {t:"Sacrifício", c:"Prática", d:"Oferta de um animal ou bem a Deus, como adoração, agradecimento ou pedido de perdão."},
+  {t:"Tabernáculo", c:"Lugar", d:"Tenda sagrada e portátil usada pelo povo de Israel para adorar a Deus antes da construção do templo."},
+  {t:"Templo", c:"Lugar", d:"Edifício em Jerusalém dedicado à adoração a Deus, centro religioso do povo judeu."},
+  {t:"Arca da Aliança", c:"Objeto", d:"Caixa sagrada que guardava os Dez Mandamentos, símbolo da presença de Deus com o povo de Israel."},
+  {t:"Dízimo", c:"Prática", d:"Décima parte dos ganhos, oferecida a Deus como reconhecimento de que tudo vem dele."},
+  {t:"Jejum", c:"Prática", d:"Abster-se de alimento por um período, como expressão de busca espiritual, arrependimento ou oração intensa."},
+  {t:"Oração", c:"Prática", d:"Conversa com Deus: pedir, agradecer, adorar ou simplesmente estar em sua presença."},
+  {t:"Batismo", c:"Prática", d:"Ato de ser imerso ou aspergido com água, simbolizando morte para o pecado antigo e um novo começo de vida."},
+  {t:"Ceia do Senhor", c:"Prática", d:"Também chamada de Santa Ceia; momento em que os cristãos comem pão e bebem em memória da morte de Jesus."},
+  {t:"Ressurreição", c:"Conceito", d:"Voltar à vida depois da morte; refere-se especialmente à ressurreição de Jesus, no terceiro dia depois de sua morte."},
+  {t:"Glória", c:"Conceito", d:"O peso, a grandeza e o esplendor da presença de Deus."},
+  {t:"Santidade", c:"Conceito", d:"Qualidade de ser separado para Deus, puro e dedicado a ele."},
+  {t:"Misericórdia", c:"Conceito", d:"Compaixão que leva à ação: não tratar alguém como ele mereceria, por bondade."},
+  {t:"Temor do Senhor", c:"Conceito", d:"Reverência e respeito profundo por Deus, reconhecendo a sua grandeza; não é medo no sentido comum."},
+  {t:"Idolatria", c:"Conceito", d:"Colocar qualquer outra coisa — um objeto, uma pessoa, uma ambição — no lugar que pertence só a Deus."},
+  {t:"Hosana", c:"Expressão", d:"Expressão de louvor que também é um pedido de socorro; gritada pela multidão quando Jesus entrou em Jerusalém."},
+  {t:"Aleluia", c:"Expressão", d:"Expressão de louvor que significa \"louvai ao Senhor\"."},
+  {t:"Amém", c:"Expressão", d:"Palavra usada para confirmar algo dito, como \"assim seja\" ou \"é verdade\"."},
+  {t:"Páscoa", c:"Festa", d:"Festa judaica que celebra a libertação do povo de Israel da escravidão no Egito; para os cristãos, também está ligada à ressurreição de Jesus."},
+  {t:"Pentecostes", c:"Festa", d:"Festa judaica celebrada cinquenta dias após a Páscoa; no Novo Testamento, é o dia em que o Espírito Santo desceu sobre os discípulos."},
+  {t:"Sabá", c:"Prática", d:"Sétimo dia da semana, separado para descanso e adoração, conforme o mandamento de Deus."},
+  {t:"Êxodo", c:"Evento", d:"A saída do povo de Israel da escravidão no Egito, liderada por Moisés; também é o nome do segundo livro da Bíblia."},
+  {t:"Jerusalém", c:"Lugar", d:"Cidade sagrada para judeus, cristãos e muçulmanos; centro religioso e histórico de Israel, onde ficava o templo."},
+  {t:"Belém", c:"Lugar", d:"Pequena cidade perto de Jerusalém, conhecida como o local de nascimento de Jesus."},
+  {t:"Nazaré", c:"Lugar", d:"Cidade da região da Galileia onde Jesus foi criado."},
+  {t:"Galileia", c:"Lugar", d:"Região ao norte de Israel onde Jesus viveu boa parte da vida e realizou grande parte do seu ministério."},
+  {t:"Monte das Oliveiras", c:"Lugar", d:"Monte próximo a Jerusalém, palco de vários momentos importantes da vida de Jesus, incluindo a oração em Getsêmani."},
+  {t:"Getsêmani", c:"Lugar", d:"Jardim ao pé do Monte das Oliveiras onde Jesus orou angustiado na noite antes de ser preso."},
+  {t:"Gólgota", c:"Lugar", d:"Também chamado de Calvário; local fora de Jerusalém onde Jesus foi crucificado."},
+  {t:"Mar Vermelho", c:"Lugar", d:"Mar atravessado milagrosamente pelo povo de Israel durante o Êxodo, ao fugir do exército egípcio."},
+
+  {t:"Abraão", c:"Pessoa", d:"Patriarca considerado o pai da fé; Deus prometeu a ele uma grande descendência e a terra de Canaã."},
+  {t:"Sara", c:"Pessoa", d:"Esposa de Abraão; teve Isaque já em idade avançada, como cumprimento de uma promessa de Deus."},
+  {t:"Isaque", c:"Pessoa", d:"Filho de Abraão e Sara, pai de Jacó e Esaú; um dos três grandes patriarcas de Israel."},
+  {t:"Jacó", c:"Pessoa", d:"Neto de Abraão, também chamado Israel; pai das doze tribos de Israel."},
+  {t:"Israel", c:"Conceito", d:"Novo nome dado a Jacó por Deus; também usado para o povo descendente dele e, hoje, para a nação."},
+  {t:"José", c:"Pessoa", d:"Filho de Jacó, vendido como escravo pelos irmãos, que se tornou governador do Egito e salvou sua família da fome."},
+  {t:"Moisés", c:"Pessoa", d:"Líder que tirou o povo de Israel da escravidão no Egito e recebeu de Deus a Lei no monte Sinai."},
+  {t:"Josué", c:"Pessoa", d:"Sucessor de Moisés, liderou o povo de Israel na conquista da terra prometida."},
+  {t:"Davi", c:"Pessoa", d:"Segundo rei de Israel, autor de muitos Salmos; da sua linhagem viria o Messias, segundo a promessa."},
+  {t:"Salomão", c:"Pessoa", d:"Filho de Davi, rei conhecido pela sabedoria; construiu o primeiro templo em Jerusalém."},
+  {t:"Elias", c:"Pessoa", d:"Um dos maiores profetas do Antigo Testamento, conhecido por confrontar a idolatria em Israel."},
+  {t:"Isaías", c:"Pessoa", d:"Profeta do Antigo Testamento, autor do livro que leva seu nome; anunciou profecias sobre o Messias."},
+  {t:"Jeremias", c:"Pessoa", d:"Profeta conhecido como \"o profeta chorão\", anunciou o julgamento e o exílio de Judá."},
+  {t:"Daniel", c:"Pessoa", d:"Profeta levado cativo para a Babilônia, conhecido por sua fidelidade a Deus e por suas visões."},
+  {t:"João Batista", c:"Pessoa", d:"Profeta que preparou o caminho para Jesus, pregando arrependimento e batizando no rio Jordão."},
+  {t:"Maria", c:"Pessoa", d:"Mãe de Jesus, jovem de Nazaré escolhida por Deus para gerar o Messias."},
+  {t:"José (pai de Jesus)", c:"Pessoa", d:"Marido de Maria, carpinteiro de Nazaré, pai adotivo de Jesus."},
+  {t:"Pedro", c:"Pessoa", d:"Um dos doze apóstolos, pescador chamado por Jesus; liderança destacada na igreja primitiva."},
+  {t:"Paulo", c:"Pessoa", d:"Antigo perseguidor dos cristãos, convertido e transformado em apóstolo; autor de boa parte das cartas do Novo Testamento."},
+  {t:"Judas Iscariotes", c:"Pessoa", d:"Um dos doze apóstolos, responsável por trair Jesus entregando-o às autoridades."},
+  {t:"Pôncio Pilatos", c:"Pessoa", d:"Governador romano da Judeia que autorizou a crucificação de Jesus."},
+  {t:"Satanás", c:"Conceito", d:"Nome que significa \"adversário\"; representa o inimigo espiritual que se opõe a Deus e tenta o ser humano."},
+  {t:"Anjo", c:"Conceito", d:"Ser espiritual criado por Deus, frequentemente enviado como mensageiro ou protetor."},
+  {t:"Demônio", c:"Conceito", d:"Espírito maligno que se opõe a Deus e busca prejudicar ou escravizar pessoas."},
+  {t:"Céu", c:"Conceito", d:"Lugar ou estado de presença plena de Deus, destino final esperado por quem é salvo."},
+  {t:"Inferno", c:"Conceito", d:"Lugar ou estado de separação definitiva de Deus, associado ao julgamento final."},
+  {t:"Juízo Final", c:"Conceito", d:"Momento futuro em que, segundo a Bíblia, todas as pessoas prestarão contas diante de Deus."},
+  {t:"Segunda Vinda", c:"Conceito", d:"Crença cristã de que Jesus voltará um dia de forma visível e gloriosa."},
+  {t:"Ressurreição dos mortos", c:"Conceito", d:"Esperança de que todas as pessoas serão levantadas da morte no fim dos tempos."},
+  {t:"Lei (Torá)", c:"Conceito", d:"Os cinco primeiros livros da Bíblia, também chamados Pentateuco; contêm os mandamentos dados por Deus a Moisés."},
+  {t:"Dez Mandamentos", c:"Conceito", d:"Conjunto de dez leis dadas por Deus a Moisés no monte Sinai, base da ética bíblica."},
+  {t:"Profecia", c:"Conceito", d:"Mensagem revelada por Deus a um profeta, podendo anunciar o futuro ou corrigir o presente."},
+  {t:"Milagre", c:"Conceito", d:"Ato extraordinário atribuído ao poder de Deus, que vai além do curso natural dos acontecimentos."},
+  {t:"Cura", c:"Conceito", d:"Restauração da saúde física, emocional ou espiritual, muitas vezes atribuída à ação de Deus."},
+  {t:"Bênção", c:"Conceito", d:"Favor e bem que Deus concede a alguém, ou palavra de bem dita sobre outra pessoa."},
+  {t:"Maldição", c:"Conceito", d:"Declaração ou consequência de mal, geralmente ligada à desobediência a Deus."},
+  {t:"Adoração", c:"Prática", d:"Expressão de reverência e louvor dirigida a Deus, por meio de palavras, cânticos ou atitudes."},
+  {t:"Louvor", c:"Prática", d:"Ato de exaltar e agradecer a Deus, geralmente por meio de cânticos e declarações."},
+  {t:"Intercessão", c:"Prática", d:"Oração feita em favor de outra pessoa ou situação."},
+  {t:"Unção", c:"Prática", d:"Ato de derramar óleo sobre alguém como sinal de consagração para uma tarefa ou chamado especial."},
+  {t:"Ordenação", c:"Prática", d:"Ato de designar formalmente alguém para um ministério ou função religiosa."},
+  {t:"Discipulado", c:"Prática", d:"Processo de ensinar e acompanhar alguém para que cresça na fé e siga os ensinamentos de Jesus."},
+  {t:"Comunhão", c:"Conceito", d:"Relacionamento próximo e compartilhado, seja com Deus, seja entre os membros da igreja."},
+  {t:"Igreja", c:"Conceito", d:"Comunidade de pessoas que seguem Jesus; também usado para o prédio onde ela se reúne."},
+  {t:"Ministério", c:"Conceito", d:"Serviço ou trabalho realizado em nome de Deus, dentro ou fora da igreja."},
+  {t:"Pastor", c:"Título", d:"Líder espiritual responsável por cuidar, ensinar e guiar uma comunidade de fé, como um pastor cuida de ovelhas."},
+  {t:"Ancião", c:"Título", d:"Líder respeitado numa comunidade religiosa, responsável por orientação e decisões importantes."},
+  {t:"Diácono", c:"Título", d:"Palavra que significa \"servo\"; líder responsável por tarefas práticas e de cuidado na igreja primitiva."},
+  {t:"Sumo sacerdote", c:"Título", d:"Principal autoridade religiosa judaica, responsável por oferecer sacrifícios e representar o povo diante de Deus."},
+  {t:"Levitas", c:"Grupo", d:"Membros da tribo de Levi, responsáveis pelo serviço no tabernáculo e, depois, no templo."},
+  {t:"Doze tribos de Israel", c:"Grupo", d:"Os doze grupos descendentes dos filhos de Jacó, que formaram o povo de Israel."},
+  {t:"Doze apóstolos", c:"Grupo", d:"Os doze discípulos escolhidos por Jesus para serem seus mensageiros mais próximos."},
+  {t:"Egito", c:"Lugar", d:"País onde o povo de Israel viveu escravizado antes do Êxodo liderado por Moisés."},
+  {t:"Babilônia", c:"Lugar", d:"Império que conquistou Judá e levou seu povo ao exílio; símbolo bíblico de poder contrário a Deus."},
+  {t:"Canaã", c:"Lugar", d:"Terra prometida por Deus a Abraão e seus descendentes, atual região de Israel."},
+  {t:"Sinai", c:"Lugar", d:"Monte onde Moisés recebeu de Deus os Dez Mandamentos e a Lei."},
+  {t:"Jordão", c:"Lugar", d:"Principal rio de Israel, onde João Batista batizava e onde Jesus foi batizado."},
+  {t:"Samaria", c:"Lugar", d:"Região central de Israel habitada pelos samaritanos, povo com quem os judeus tinham forte rivalidade."},
+  {t:"Antiga Aliança", c:"Conceito", d:"Também chamada Antigo Testamento; a relação entre Deus e Israel baseada na Lei dada a Moisés."},
+  {t:"Nova Aliança", c:"Conceito", d:"Também chamada Novo Testamento; a relação entre Deus e a humanidade estabelecida por meio de Jesus."},
+  {t:"Pentateuco", c:"Conceito", d:"Nome dado aos cinco primeiros livros da Bíblia: Gênesis, Êxodo, Levítico, Números e Deuteronômio."},
+  {t:"Evangelhos sinóticos", c:"Conceito", d:"Nome dado a Mateus, Marcos e Lucas, por apresentarem uma visão semelhante da vida de Jesus."},
+  {t:"Epístola", c:"Conceito", d:"Palavra para \"carta\"; a maior parte do Novo Testamento é composta de epístolas escritas a igrejas ou pessoas."},
+  {t:"Apocalipse", c:"Conceito", d:"Palavra que significa \"revelação\"; também é o nome do último livro da Bíblia, cheio de visões simbólicas."},
+  {t:"Cordeiro de Deus", c:"Título", d:"Título dado a Jesus, relacionando seu sacrifício ao cordeiro oferecido na Páscoa judaica."},
+  {t:"Bom Pastor", c:"Título", d:"Título dado a Jesus, que se descreve cuidando do seu povo como um pastor cuida das ovelhas."},
+  {t:"Filho de Deus", c:"Título", d:"Título usado para Jesus, afirmando sua relação única e divina com Deus Pai."},
+  {t:"Filho do Homem", c:"Título", d:"Título que Jesus usava para si mesmo, ligado tanto à sua humanidade quanto a profecias messiânicas."},
+  {t:"Emanuel", c:"Título", d:"Nome profético para Jesus que significa \"Deus conosco\"."},
+  {t:"Alfa e Ômega", c:"Título", d:"Título de Deus/Jesus no Apocalipse, usando a primeira e a última letra do alfabeto grego para dizer que ele é o princípio e o fim de tudo."},
+  {t:"Consolador", c:"Título", d:"Título dado ao Espírito Santo, que ajuda, ensina e conforta os seguidores de Jesus."},
+  {t:"Shalom", c:"Expressão", d:"Palavra hebraica de saudação que significa \"paz\", num sentido mais amplo de bem-estar e plenitude."},
+  {t:"Maranata", c:"Expressão", d:"Expressão aramaica que significa \"Vem, Senhor\" ou \"O Senhor vem\"; usada como oração pela volta de Jesus."},
+  {t:"Hino", c:"Conceito", d:"Cântico de louvor a Deus; vários trechos das epístolas parecem ser hinos usados pela igreja primitiva."},
+  {t:"Cântico dos Salmos", c:"Conceito", d:"Livro de 150 poemas e orações usados na adoração de Israel, cobrindo louvor, lamento e súplica."},
+  {t:"Provérbio", c:"Conceito", d:"Ditado curto e sábio sobre a vida prática; o livro de Provérbios reúne muitos ditos atribuídos a Salomão."},
+  {t:"Sabedoria", c:"Conceito", d:"Capacidade de viver corretamente diante de Deus, aplicando o conhecimento com bom senso e temor do Senhor."},
+  {t:"Cânone", c:"Conceito", d:"Lista oficial dos livros reconhecidos como Escritura sagrada e inspirada por uma tradição religiosa."},
+  {t:"Deuterocanônicos", c:"Conceito", d:"Livros aceitos no cânon bíblico por católicos e ortodoxos, mas não pelo cânon hebraico nem pelas Bíblias protestantes; veja também \"Apócrifos\"."},
+  {t:"Apócrifos", c:"Conceito", d:"Termo usado por judeus e protestantes para livros como Tobias, Judite e Macabeus, não incluídos no cânon hebraico; católicos os chamam de deuterocanônicos."},
+  {t:"Septuaginta", c:"Conceito", d:"Antiga tradução do Antigo Testamento para o grego, usada pelos primeiros cristãos e que incluía os livros apócrifos/deuterocanônicos."},
+  {t:"Vulgata", c:"Conceito", d:"Tradução da Bíblia para o latim feita por São Jerônimo, usada oficialmente pela Igreja Católica por muitos séculos."}
+];
+
+function normalizeText(s){
+  return (s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+}
+
+function renderDictionary(filter){
+  filter = filter || "";
+  var q = normalizeText(filter.trim());
+  var items = DICTIONARY.filter(function(it){
+    return !q || normalizeText(it.t).indexOf(q) > -1 || normalizeText(it.d).indexOf(q) > -1;
+  }).slice().sort(function(a,b){ return a.t.localeCompare(b.t, "pt"); });
+
+  document.getElementById("dictCount").textContent =
+    items.length + " de " + DICTIONARY.length + " termo(s).";
+
+  var host = document.getElementById("dictList");
+  host.innerHTML = "";
+  if(items.length === 0){
+    var empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = 'Nenhum termo encontrado para "'+filter+'".';
+    host.appendChild(empty);
+    return;
+  }
+  items.forEach(function(it){
+    var div = document.createElement("div");
+    div.className = "dict-item";
+    var head = document.createElement("div");
+    head.className = "dict-head";
+    var strong = document.createElement("strong");
+    strong.textContent = it.t;
+    var tag = document.createElement("span");
+    tag.className = "tag";
+    tag.textContent = it.c;
+    head.appendChild(strong);
+    head.appendChild(tag);
+    var p = document.createElement("p");
+    p.textContent = it.d;
+    div.appendChild(head);
+    div.appendChild(p);
+    host.appendChild(div);
+  });
+}
+document.getElementById("dictSearch").addEventListener("input", function(){
+  renderDictionary(this.value);
+});
+
+// ---------- Datas/streak/progresso ----------
+function todayStr(){
+  var d = new Date();
+  return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+}
+function dateMinusDays(n){
+  var d = new Date();
+  d.setDate(d.getDate()-n);
+  return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate());
+}
+function registerStudyActivity(){
+  var today = todayStr();
+  if(state.streak.lastDate === today) return;
+  var yest = dateMinusDays(1);
+  state.streak.count = (state.streak.lastDate === yest) ? (state.streak.count+1) : 1;
+  state.streak.lastDate = today;
+  save();
+}
+function markChapterRead(book, chap){
+  var key = book+"|"+chap;
+  if(!state.readChapters[key]){
+    state.readChapters[key] = true;
+    save();
+  }
+  registerStudyActivity();
+}
+function renderStats(){
+  var streakEl = document.getElementById("statStreak");
+  var chapEl = document.getElementById("statChapters");
+  var marksEl = document.getElementById("statMarks");
+  if(!streakEl) return;
+  streakEl.textContent = state.streak.count || 0;
+  chapEl.textContent = Object.keys(state.readChapters).length;
+  marksEl.textContent = Object.keys(state.highlights).length + Object.keys(state.notes).length;
+}
+
+// ---------- Versículo do dia ----------
+var VERSE_POOL = [];
+PLANS.forEach(function(p){
+  if(p.id.indexOf("tema-") !== 0) return;
+  p.days.forEach(function(d){
+    var m = /:(\d+)(?:-\d+)?\s*$/.exec(d.ref||"");
+    var sep = d.text.indexOf(" — ");
+    var fb = sep > -1 ? d.text.slice(sep+3) : d.text;
+    VERSE_POOL.push({ ref:d.ref, book:d.openBook, chap:d.openChap, verse: m ? parseInt(m[1],10) : 1, fallback:fb });
+  });
+});
+function dayOfYear(){
+  var now = new Date();
+  var start = new Date(now.getFullYear(),0,0);
+  var diff = now - start;
+  return Math.floor(diff / 86400000);
+}
+function renderVerseOfDay(){
+  var host = document.getElementById("verseOfDayBody");
+  if(!host || VERSE_POOL.length === 0) return;
+  var item = VERSE_POOL[dayOfYear() % VERSE_POOL.length];
+  function show(text){
+    host.innerHTML = "";
+    var p = document.createElement("p");
+    p.style.margin = "0 0 6px";
+    p.style.fontStyle = "italic";
+    p.textContent = "\u201C" + text + "\u201D";
+    var ref = document.createElement("p");
+    ref.className = "muted";
+    ref.style.margin = "0 0 10px";
+    ref.textContent = "— " + item.ref;
+    var btn = document.createElement("button");
+    btn.className = "btn ghost";
+    btn.style.minHeight = "36px";
+    btn.style.fontSize = "13px";
+    btn.textContent = "Ler no contexto";
+    btn.addEventListener("click", function(){
+      loadBook(item.book, function(status){
+        if(status === "ok"){ selectBook(item.book, item.chap); go("bible"); }
+      });
+    });
+    host.appendChild(p); host.appendChild(ref); host.appendChild(btn);
+  }
+  if(!item.book){ show(item.fallback || item.ref); return; }
+  loadBook(item.book, function(status){
+    if(status === "ok" && BIBLE[item.book] && BIBLE[item.book][item.chap]){
+      var v = BIBLE[item.book][item.chap].find(function(vv){ return vv.n === item.verse; });
+      show(v ? v.t : (item.fallback || item.ref));
+    } else {
+      show(item.fallback || item.ref);
+    }
+  });
+}
+
+// ---------- Ir direto para referência ----------
+function findBookByName(name){
+  var q = normalizeText(name);
+  for(var i=0;i<BOOK_CHAPTERS.length;i++){
+    if(normalizeText(BOOK_CHAPTERS[i][0]) === q) return BOOK_CHAPTERS[i][0];
+  }
+  return null;
+}
+function goToReference(raw){
+  var msg = document.getElementById("gotoRefMsg");
+  msg.style.display = "none";
+  var m = /^\s*([1-3]?\s?[^\d]+?)\s+(\d+)(?::(\d+))?\s*$/.exec(raw||"");
+  if(!m){ msg.textContent = "Não entendi essa referência. Tente algo como \"João 3:16\"."; msg.style.display="block"; return; }
+  var book = findBookByName(m[1].trim());
+  if(!book){ msg.textContent = "Não encontrei o livro \""+m[1].trim()+"\"."; msg.style.display="block"; return; }
+  var chap = parseInt(m[2],10);
+  var verseN = m[3] ? parseInt(m[3],10) : null;
+  loadBook(book, function(status){
+    if(status !== "ok"){ msg.textContent = "Não foi possível carregar "+book+" agora."; msg.style.display="block"; return; }
+    selectBook(book, chap);
+    go("bible");
+    if(verseN){
+      setTimeout(function(){
+        var el = document.querySelector('.verse[data-key="'+verseKey(book,chap,verseN)+'"]');
+        if(el){
+          el.scrollIntoView({behavior:"smooth", block:"center"});
+          el.classList.add("flash");
+          setTimeout(function(){ el.classList.remove("flash"); }, 1600);
+        }
+      }, 80);
+    }
+  });
+}
+
+// ---------- Busca em toda a Bíblia ----------
+function loadAllBooks(cb){
+  var names = BOOK_CHAPTERS.map(function(b){ return b[0]; });
+  var pending = names.length;
+  if(pending === 0){ cb(); return; }
+  names.forEach(function(name){
+    loadBook(name, function(){
+      pending--;
+      if(pending === 0) cb();
+    });
+  });
+}
+function searchBible(term){
+  var resultsHost = document.getElementById("bibleSearchResults");
+  var status = document.getElementById("bibleSearchStatus");
+  var q = normalizeText((term||"").trim());
+  resultsHost.innerHTML = "";
+  if(q.length < 3){
+    status.textContent = q.length ? "Digite ao menos 3 letras." : "";
+    return;
+  }
+  status.textContent = "Buscando em toda a Bíblia... (pode levar alguns segundos na primeira vez)";
+  loadAllBooks(function(){
+    if(document.getElementById("bibleSearchInput").value.trim() !== term.trim()) return;
+    var matches = [];
+    for(var i=0;i<BOOK_CHAPTERS.length && matches.length<60;i++){
+      var book = BOOK_CHAPTERS[i][0];
+      var chapters = BIBLE[book];
+      if(!chapters) continue;
+      var chapNums = Object.keys(chapters);
+      for(var c=0;c<chapNums.length && matches.length<60;c++){
+        var verses = chapters[chapNums[c]];
+        for(var v=0;v<verses.length && matches.length<60;v++){
+          if(normalizeText(verses[v].t).indexOf(q) > -1){
+            matches.push({book:book, chap:parseInt(chapNums[c],10), n:verses[v].n, text:verses[v].t});
+          }
+        }
+      }
+    }
+    status.textContent = matches.length + " resultado(s) para \""+term+"\".";
+    resultsHost.innerHTML = "";
+    matches.forEach(function(m){
+      var div = document.createElement("div");
+      div.className = "search-result";
+      var ref = document.createElement("div");
+      ref.className = "ref";
+      ref.textContent = m.book+" "+m.chap+":"+m.n;
+      var p = document.createElement("p");
+      p.textContent = m.text;
+      div.appendChild(ref); div.appendChild(p);
+      div.addEventListener("click", function(){
+        selectBook(m.book, m.chap);
+        go("bible");
+      });
+      resultsHost.appendChild(div);
+    });
+  });
+}
+var bibleSearchTimer = null;
+document.getElementById("bibleSearchInput").addEventListener("input", function(){
+  var val = this.value;
+  clearTimeout(bibleSearchTimer);
+  bibleSearchTimer = setTimeout(function(){ searchBible(val); }, 350);
+});
+document.getElementById("gotoRefBtn").addEventListener("click", function(){
+  goToReference(document.getElementById("gotoRefInput").value);
+});
+document.getElementById("gotoRefInput").addEventListener("keydown", function(e){
+  if(e.key === "Enter") goToReference(this.value);
+});
+
+// ---------- Tamanho da fonte do texto bíblico ----------
+function setVerseFontSize(px){
+  px = Math.max(14, Math.min(26, px));
+  state.verseFontSize = px;
+  document.documentElement.style.setProperty("--verse-fs", px+"px");
+  save();
+}
+document.getElementById("fontDec").addEventListener("click", function(){ setVerseFontSize((state.verseFontSize||17)-2); });
+document.getElementById("fontInc").addEventListener("click", function(){ setVerseFontSize((state.verseFontSize||17)+2); });
+
+// ---------- Exportar anotações e grifos ----------
+function buildNotesExportText(){
+  var keys = {};
+  Object.keys(state.highlights).forEach(function(k){ keys[k]=1; });
+  Object.keys(state.notes).forEach(function(k){ keys[k]=1; });
+  var entries = Object.keys(keys).map(function(k){
+    var parts = k.split("|");
+    return { book:parts[0], chap:parseInt(parts[1],10), n:parseInt(parts[2],10), key:k };
+  });
+  entries.sort(function(a,b){
+    var ia = BOOK_CHAPTERS.findIndex(function(x){return x[0]===a.book;});
+    var ib = BOOK_CHAPTERS.findIndex(function(x){return x[0]===b.book;});
+    if(ia!==ib) return ia-ib;
+    if(a.chap!==b.chap) return a.chap-b.chap;
+    return a.n-b.n;
+  });
+  var lines = ["Minhas anotações e grifos — Estudo Bíblico", ""];
+  var hlNames = {"hl-yellow":"amarelo","hl-green":"verde","hl-blue":"azul","hl-pink":"rosa"};
+  entries.forEach(function(e){
+    lines.push(e.book+" "+e.chap+":"+e.n);
+    if(state.highlights[e.key]) lines.push("  Grifo: "+(hlNames[state.highlights[e.key]]||state.highlights[e.key]));
+    if(state.notes[e.key]) lines.push("  Nota: "+state.notes[e.key]);
+    lines.push("");
+  });
+  if(entries.length === 0) lines.push("(nenhuma anotação ou grifo ainda)");
+  return lines.join("\n");
+}
+var exportDialogBg = document.getElementById("exportDialogBg");
+var exportTextEl = document.getElementById("exportText");
+document.getElementById("exportDialogClose").addEventListener("click", function(){
+  exportDialogBg.classList.remove("show");
+});
+function showExportFallback(text){
+  exportTextEl.value = text;
+  exportDialogBg.classList.add("show");
+  exportTextEl.focus(); exportTextEl.select();
+}
+var downloadsReady = (typeof claude !== "undefined" && claude.use) ? claude.use("downloads").catch(function(){ return null; }) : Promise.resolve(null);
+function exportNotes(){
+  var text = buildNotesExportText();
+  downloadsReady.then(function(downloads){
+    if(!downloads){ showExportFallback(text); return; }
+    downloads.save({ filename:"minhas-anotacoes-biblia.txt", data:text }).catch(function(err){
+      if(err && err.code === "declined") return;
+      showExportFallback(text);
+    });
+  });
+}
+document.getElementById("exportNotesBtn").addEventListener("click", exportNotes);
+
+// ---------- Tema claro/escuro (automático por horário, com opção manual) ----------
+function computeAutoDark(){
+  var h = new Date().getHours();
+  return (h < 6 || h >= 19);
+}
+function applyThemeMode(){
+  var mode = state.themeMode || "auto";
+  var dark = mode === "dark" || (mode === "auto" && computeAutoDark());
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+}
+function cycleThemeMode(){
+  var order = ["auto","light","dark"];
+  var idx = order.indexOf(state.themeMode || "auto");
+  state.themeMode = order[(idx+1) % order.length];
+  save();
+  applyThemeMode();
+}
+document.getElementById("themeToggle").addEventListener("click", cycleThemeMode);
+setInterval(function(){ if((state.themeMode||"auto")==="auto") applyThemeMode(); }, 5*60*1000);
+
+// ---------- Lembrete diário ----------
+var reminderTimeEl = document.getElementById("reminderTime");
+var reminderToggleEl = document.getElementById("reminderToggle");
+var reminderStatusEl = document.getElementById("reminderStatus");
+function renderReminderUI(){
+  reminderTimeEl.value = state.reminder.time || "08:00";
+  reminderToggleEl.textContent = state.reminder.enabled ? "Desativar" : "Ativar";
+  if(!state.reminder.enabled){
+    reminderStatusEl.textContent = "Desativado.";
+  } else if(typeof Notification === "undefined"){
+    reminderStatusEl.textContent = "Ativado (este navegador não suporta notificações; mantenha o app aberto por perto do horário).";
+  } else if(Notification.permission === "denied"){
+    reminderStatusEl.textContent = "Notificações bloqueadas no navegador. Ative nas permissões do site para receber o aviso.";
+  } else {
+    reminderStatusEl.textContent = "Ativado para "+(state.reminder.time||"08:00")+". Precisa do app aberto no navegador.";
+  }
+}
+reminderTimeEl.addEventListener("change", function(){
+  state.reminder.time = this.value || "08:00";
+  save(); renderReminderUI();
+});
+reminderToggleEl.addEventListener("click", function(){
+  if(!state.reminder.enabled){
+    state.reminder.enabled = true;
+    if(typeof Notification !== "undefined" && Notification.permission === "default"){
+      Notification.requestPermission().then(function(){ save(); renderReminderUI(); });
+    }
+  } else {
+    state.reminder.enabled = false;
+  }
+  save(); renderReminderUI();
+});
+function checkReminder(){
+  if(!state.reminder.enabled) return;
+  var now = new Date();
+  var hhmm = pad2(now.getHours())+":"+pad2(now.getMinutes());
+  var today = todayStr();
+  if(hhmm === (state.reminder.time||"08:00") && state.reminder.lastFired !== today){
+    state.reminder.lastFired = today;
+    save();
+    if(typeof Notification !== "undefined" && Notification.permission === "granted"){
+      new Notification("Hora do seu estudo bíblico", { body:"Separe alguns minutos para sua leitura de hoje." });
+    } else {
+      reminderStatusEl.textContent = "Hora do seu estudo bíblico — separe alguns minutos para sua leitura de hoje.";
+    }
+  }
+}
+setInterval(checkReminder, 20000);
+
+// ---------- Sidur (nussach sefaradi) ----------
+// [título, hebraico, transliteração, tradução]
+var BA = "בָּרוּךְ אַתָּה יְהֹוָה אֱלֹהֵינוּ מֶלֶךְ הָעוֹלָם, ";
+var BAt = "Baruch atá Adonai, Elohênu mélech haolám, ";
+var BAp = "Bendito és Tu, Eterno, nosso Deus, Rei do universo, ";
+function bless(title, he, tl, pt){ return [title, BA+he, BAt+tl, BAp+pt]; }
+var SIDDUR = [
+ ["Modê Aní (ao despertar)","מוֹדֶה אֲנִי לְפָנֶיךָ, מֶלֶךְ חַי וְקַיָּם, שֶׁהֶחֱזַרְתָּ בִּי נִשְׁמָתִי בְּחֶמְלָה, רַבָּה אֱמוּנָתֶךָ.","Modê aní lefanêcha, mélech chai vecaiám, shehechezárta bi nishmatí bechemlá, rabá emunatêcha.","Agradeço diante de Ti, Rei vivo e eterno, por teres devolvido a mim a minha alma com compaixão; grande é a Tua fidelidade."],
+ bless("Netilat Yadáyim (lavagem das mãos)","אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו, וְצִוָּנוּ עַל נְטִילַת יָדָיִם.","ashér kideshánu bemitsvotáv, vetsivánu al netilát iadáyim.","que nos santificaste com Teus mandamentos e nos ordenaste a lavagem das mãos."),
+ bless("Ashér Iatsár","אֲשֶׁר יָצַר אֶת הָאָדָם בְּחָכְמָה, וּבָרָא בוֹ נְקָבִים נְקָבִים, חֲלוּלִים חֲלוּלִים. גָּלוּי וְיָדוּעַ לִפְנֵי כִסֵּא כְבוֹדֶךָ, שֶׁאִם יִסָּתֵם אֶחָד מֵהֶם, אוֹ אִם יִפָּתֵחַ אֶחָד מֵהֶם, אִי אֶפְשָׁר לְהִתְקַיֵּם אֲפִלּוּ שָׁעָה אֶחָת. בָּרוּךְ אַתָּה יְהֹוָה, רוֹפֵא כָל בָּשָׂר וּמַפְלִיא לַעֲשׂוֹת.","ashér iatsár et haadám bechochmá, uvará vo necavím necavím, chalulím chalulím. Galúi veiadúa lifnê chissê chevodêcha, sheím issatêm echád mehêm, o im ipatêach echád mehêm, i efshár lehitcaiêm afílu shaá echát. Baruch atá Adonai, rofê chol bassár umaflí laassót.","que formaste o ser humano com sabedoria e criaste nele muitas aberturas e cavidades. É revelado e sabido diante do Teu trono de glória que, se uma delas se fechasse ou se abrisse indevidamente, seria impossível sobreviver sequer uma hora. Bendito és Tu, Eterno, que curas todo ser vivo e fazes maravilhas."),
+ ["Elohai Neshamá","אֱלֹהַי, נְשָׁמָה שֶׁנָּתַתָּ בִּי טְהוֹרָה. אַתָּה בְרָאתָהּ, אַתָּה יְצַרְתָּהּ, אַתָּה נְפַחְתָּהּ בִּי, וְאַתָּה מְשַׁמְּרָהּ בְּקִרְבִּי, וְאַתָּה עָתִיד לִטְּלָהּ מִמֶּנִּי, וּלְהַחֲזִירָהּ בִּי לֶעָתִיד לָבוֹא. כָּל זְמַן שֶׁהַנְּשָׁמָה בְקִרְבִּי, מוֹדֶה אֲנִי לְפָנֶיךָ יְהֹוָה אֱלֹהַי וֵאלֹהֵי אֲבוֹתַי, רִבּוֹן כָּל הַמַּעֲשִׂים, אֲדוֹן כָּל הַנְּשָׁמוֹת. בָּרוּךְ אַתָּה יְהֹוָה, הַמַּחֲזִיר נְשָׁמוֹת לִפְגָרִים מֵתִים.","Elohai, neshamá shenatáta bi tehorá. Atá veratáh, atá ietsartáh, atá nefachtáh bi, veatá meshameráh bekirbí, veatá atíd litláh miméni, ulehachaziráh bi leatíd lavô. Col zemán shehaneshamá vekirbí, modê aní lefanêcha Adonai Elohai vElohê avotái, ribón col hamaassím, adón col haneshamót. Baruch atá Adonai, hamachazír neshamót lifgarím metím.","Meu Deus, a alma que me deste é pura. Tu a criaste, Tu a formaste, Tu a sopraste em mim e Tu a guardas dentro de mim. Tu a tirarás de mim e a devolverás no tempo vindouro. Enquanto a alma estiver em mim, agradeço diante de Ti, Eterno, meu Deus e Deus de meus pais, Mestre de todas as obras, Senhor de todas as almas. Bendito és Tu, Eterno, que devolves as almas aos corpos sem vida."],
+ bless("Discernimento","הַנּוֹתֵן לַשֶּׂכְוִי בִינָה לְהַבְחִין בֵּין יוֹם וּבֵין לָיְלָה.","hanotên lassechví viná lehavchín bên iom uvên láila.","que dás ao galo o entendimento para distinguir entre o dia e a noite."),
+ bless("Visão","פּוֹקֵחַ עִוְרִים.","pokêach ivrím.","que abres os olhos dos cegos."),
+ bless("Liberdade","מַתִּיר אֲסוּרִים.","matír assurím.","que libertas os presos."),
+ bless("Erguer-se","זוֹקֵף כְּפוּפִים.","zokêf kefufím.","que endireitas os curvados."),
+ bless("Vestes","מַלְבִּישׁ עֲרֻמִּים.","malbísh arumím.","que vestes os nus."),
+ bless("Força","הַנּוֹתֵן לַיָּעֵף כֹּחַ.","hanotên laiaêf côach.","que dás força ao cansado."),
+ bless("A terra","רוֹקַע הָאָרֶץ עַל הַמָּיִם.","rocá haárets al hamáyim.","que estendes a terra sobre as águas."),
+ bless("Os passos","הַמֵּכִין מִצְעֲדֵי גָבֶר.","hamechín mits'adê gáver.","que firmas os passos do ser humano."),
+ bless("Necessidades","שֶׁעָשָׂה לִי כָּל צָרְכִּי.","sheassá li col tsorkí.","que me provês tudo de que preciso."),
+ bless("Vigor de Israel","אוֹזֵר יִשְׂרָאֵל בִּגְבוּרָה.","ozêr Israel bigvurá.","que cinges Israel com força."),
+ bless("Glória de Israel","עוֹטֵר יִשְׂרָאֵל בְּתִפְאָרָה.","otêr Israel betif'ará.","que coroas Israel com esplendor."),
+ bless("Identidade","שֶׁלֹּא עָשַׂנִי גוֹי.","sheló assáni goi.","que não me fizeste gentio."),
+ bless("Liberdade pessoal","שֶׁלֹּא עָשַׂנִי עָבֶד.","sheló assáni áved.","que não me fizeste escravo."),
+ bless("Para homens","שֶׁלֹּא עָשַׂנִי אִשָּׁה.","sheló assáni ishá.","que não me fizeste mulher."),
+ bless("Remoção do sono","הַמַּעֲבִיר חֶבְלֵי שֵׁנָה מֵעֵינַי וּתְנוּמָה מֵעַפְעַפָּי.","hamaavír chevlê shená meenái utnumá meaf'apái.","que removes o sono dos meus olhos e a sonolência das minhas pálpebras."),
+ ["Vihí Ratsón","וִיהִי רָצוֹן מִלְּפָנֶיךָ, יְהֹוָה אֱלֹהַי וֵאלֹהֵי אֲבוֹתַי, שֶׁתַּרְגִּילֵנִי בְּתוֹרָתֶךָ, וְתַדְבִּיקֵנִי בְּמִצְוֹתֶיךָ, וְאַל תְּבִיאֵנִי לִידֵי חֵטְא, וְלֹא לִידֵי עָוֹן, וְלֹא לִידֵי נִסָּיוֹן, וְלֹא לִידֵי בִזָּיוֹן, וְתַרְחִיקֵנִי מִיֵּצֶר הָרָע, וְתַדְבִּיקֵנִי בְּיֵצֶר הַטּוֹב, וְכוֹף אֶת יִצְרִי לְהִשְׁתַּעְבֶּד לָךְ, וּתְנֵנִי הַיּוֹם וּבְכָל יוֹם לְחֵן וּלְחֶסֶד וּלְרַחֲמִים בְּעֵינֶיךָ וּבְעֵינֵי כָל רוֹאַי, וְגָמְלֵנִי חֲסָדִים טוֹבִים. בָּרוּךְ אַתָּה יְהֹוָה, גּוֹמֵל חֲסָדִים טוֹבִים לְעַמּוֹ יִשְׂרָאֵל.","Vihí ratsón milefanêcha, Adonai Elohai vElohê avotái, shetarguilêni betoratêcha, vetadbikêni bemitsvotêcha, veál teviêni lidê chet, veló lidê avón, veló lidê nissaión, veló lidê vizaión, vetarchikêni miiétser hará, vetadbikêni beiétser hatóv, vechóf et itsrí lehishtabed lach, utnêni haióm uvchól iom lechên ulchéssed ulrachamím beenêcha uvenê chol roái, vegomlêni chassadím tovím. Baruch atá Adonai, gomêl chassadím tovím leamó Israel.","Seja da Tua vontade, Eterno, meu Deus e Deus de meus pais, acostumar-me à Tua Torá e apegar-me aos Teus mandamentos. Não me leves ao pecado, à falta, à provação nem à humilhação; afasta-me do mau instinto e une-me ao bom; submete minha inclinação para que Te sirva. Concede-me hoje e todos os dias graça, bondade e misericórdia aos Teus olhos e aos olhos de todos que me veem, e concede-me boas benevolências. Bendito és Tu, Eterno, que concedes boas benevolências ao Teu povo Israel."],
+ ["Iehí Ratsón","יְהִי רָצוֹן מִלְּפָנֶיךָ, יְהֹוָה אֱלֹהַי וֵאלֹהֵי אֲבוֹתַי, שֶׁתַּצִּילֵנִי הַיּוֹם וּבְכָל יוֹם וָיוֹם מֵעַזֵּי פָנִים וּמֵעַזּוּת פָּנִים, מֵאָדָם רָע, מִיֵּצֶר רָע, מֵחָבֵר רָע, מִשָּׁכֵן רָע, מִפֶּגַע רָע, מֵעַיִן הָרָע, וּמִלָּשׁוֹן הָרָע, מִדִּין קָשֶׁה וּמִבַּעַל דִּין קָשֶׁה, בֵּין שֶׁהוּא בֶן בְּרִית וּבֵין שֶׁאֵינוֹ בֶן בְּרִית.","Iehí ratsón milefanêcha, Adonai Elohai vElohê avotái, shetatsilêni haióm uvchól iom vaióm meazê faním umeazút paním, meadám ra, miiétser ra, mechavêr ra, mishachên ra, mipéga ra, meáin hará, umilashón hará, midín cashê umibáal din cashê, bên shehú ven berít uvên sheenó ven berít.","Seja da Tua vontade, Eterno, meu Deus e Deus de meus pais, livrar-me hoje e a cada dia dos insolentes e da insolência, da pessoa má, do mau instinto, do mau companheiro, do mau vizinho, do mau encontro, do mau-olhado e da má língua, de um julgamento duro e de um adversário duro, seja ele filho da aliança ou não."],
+ bless("Bênção da Torá (1)","אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו, וְצִוָּנוּ עַל דִּבְרֵי תוֹרָה.","ashér kideshánu bemitsvotáv, vetsivánu al divrê Torá.","que nos santificaste com Teus mandamentos e nos ordenaste ocupar-nos das palavras da Torá."),
+ ["Veaarêv ná","וְהַעֲרֵב נָא יְהֹוָה אֱלֹהֵינוּ אֶת דִּבְרֵי תוֹרָתְךָ בְּפִינוּ וּבְפִיפִיּוֹת עַמְּךָ בֵּית יִשְׂרָאֵל, וְנִהְיֶה אֲנַחְנוּ וְצֶאֱצָאֵינוּ וְצֶאֱצָאֵי צֶאֱצָאֵינוּ כֻּלָּנוּ יוֹדְעֵי שְׁמֶךָ וְלוֹמְדֵי תוֹרָתְךָ לִשְׁמָהּ. בָּרוּךְ אַתָּה יְהֹוָה, הַמְלַמֵּד תּוֹרָה לְעַמּוֹ יִשְׂרָאֵל.","Vehaarêv ná Adonai Elohênu et divrê Toratechá befínu uvfifiót amechá bêt Israel, venihié anáchnu vetseetsaênu vetseetsaê tseetsaênu culánu iodeê shemêcha velomdê Toratechá lishmáh. Baruch atá Adonai, hamelamêd Torá leamó Israel.","Torna agradáveis, Eterno, nosso Deus, as palavras da Tua Torá em nossa boca e na boca do Teu povo, a casa de Israel. Que nós, nossos descendentes e os descendentes deles conheçamos o Teu nome e estudemos a Tua Torá por ela mesma. Bendito és Tu, Eterno, que ensinas a Torá ao Teu povo Israel."],
+ bless("Bênção da Torá (2)","אֲשֶׁר בָּחַר בָּנוּ מִכָּל הָעַמִּים וְנָתַן לָנוּ אֶת תּוֹרָתוֹ. בָּרוּךְ אַתָּה יְהֹוָה, נוֹתֵן הַתּוֹרָה.","ashér bachár bánu micól haamím venatán lánu et Torató. Baruch atá Adonai, notên haTorá.","que nos escolheste entre todos os povos e nos deste a Tua Torá. Bendito és Tu, Eterno, que dás a Torá."),
+ ["Bênção dos Cohanim (Números 6:22–27)","וַיְדַבֵּר יְהֹוָה אֶל מֹשֶׁה לֵּאמֹר. דַּבֵּר אֶל אַהֲרֹן וְאֶל בָּנָיו לֵאמֹר, כֹּה תְבָרֲכוּ אֶת בְּנֵי יִשְׂרָאֵל, אָמוֹר לָהֶם. יְבָרֶכְךָ יְהֹוָה וְיִשְׁמְרֶךָ. יָאֵר יְהֹוָה פָּנָיו אֵלֶיךָ וִיחֻנֶּךָּ. יִשָּׂא יְהֹוָה פָּנָיו אֵלֶיךָ וְיָשֵׂם לְךָ שָׁלוֹם. וְשָׂמוּ אֶת שְׁמִי עַל בְּנֵי יִשְׂרָאֵל, וַאֲנִי אֲבָרֲכֵם.","Vaidabêr Adonai el Moshé lemor. Dabêr el Aharón veel banáv lemor, co tevarachú et benê Israel, amor lahêm. Ievarechechá Adonai veishmerêcha. Iaêr Adonai panáv elêcha vichunêka. Issá Adonai panáv elêcha veiassêm lechá shalóm. Vessamú et shemí al benê Israel, vaaní avarachêm.","O Eterno falou a Moisés: Fala a Aarão e a seus filhos: assim abençoareis os filhos de Israel, dizendo-lhes: Que o Eterno te abençoe e te guarde. Que o Eterno faça brilhar o Seu rosto sobre ti e te agracie. Que o Eterno volte o Seu rosto para ti e te dê paz. Assim porão o Meu Nome sobre os filhos de Israel, e Eu os abençoarei."],
+ ["Adon Olam","אֲדוֹן עוֹלָם אֲשֶׁר מָלַךְ, בְּטֶרֶם כָּל יְצִיר נִבְרָא. לְעֵת נַעֲשָׂה בְחֶפְצוֹ כֹּל, אֲזַי מֶלֶךְ שְׁמוֹ נִקְרָא. וְאַחֲרֵי כִּכְלוֹת הַכֹּל, לְבַדּוֹ יִמְלֹךְ נוֹרָא. וְהוּא הָיָה וְהוּא הֹוֶה, וְהוּא יִהְיֶה בְּתִפְאָרָה. וְהוּא אֶחָד וְאֵין שֵׁנִי, לְהַמְשִׁיל לוֹ לְהַחְבִּירָה. בְּלִי רֵאשִׁית בְּלִי תַכְלִית, וְלוֹ הָעֹז וְהַמִּשְׂרָה. בְּלִי עֵרֶךְ בְּלִי דִמְיוֹן, בְּלִי שִׁנּוּי וּתְמוּרָה. בְּלִי חִבּוּר בְּלִי פֵרוּד, גְּדָל כֹּחַ וּגְבוּרָה. וְהוּא אֵלִי וְחַי גֹּאֲלִי, וְצוּר חֶבְלִי בְּעֵת צָרָה. וְהוּא נִסִּי וּמָנוֹס לִי, מְנָת כּוֹסִי בְּיוֹם אֶקְרָא. וְהוּא רוֹפֵא וְהוּא מַרְפֵּא, וְהוּא צוֹפֶה וְהוּא עֶזְרָה. בְּיָדוֹ אַפְקִיד רוּחִי, בְּעֵת אִישַׁן וְאָעִירָה. וְעִם רוּחִי גְּוִיָּתִי, אֲדֹנָי לִי וְלֹא אִירָא. בְּמִקְדָּשׁוֹ תָּגֵל נַפְשִׁי, מְשִׁיחֵנוּ יִשְׁלַח מְהֵרָה. וְאָז נָשִׁיר בְּבֵית קָדְשִׁי, אָמֵן אָמֵן שֵׁם הַנּוֹרָא.","Adon olám ashér malách, betérem col ietsír nivrá. Leét naassá vecheftsó col, azái mélech shemó nicrá. Veacharê kichlót hacól, levadó imlóch norá. Vehú haiá vehú hovê, vehú ihié betif'ará. Vehú echád veên shení, lehamshíl lo lehachbirá. Belí reshít belí tachlít, veló haóz vehamisrá. Belí érech belí dimión, belí shinúi utmurá. Belí chibúr belí perúd, guedól cóach ugvurá. Vehú Elí vechái goalí, vetsúr chevlí beét tsará. Vehú nissí umanós li, menát cossí beióm ecrá. Vehú rofê vehú marpê, vehú tsofê vehú ezrá. Beiadó afkíd ruchí, beét ishán veaíra. Veím ruchí gueviatí, Adonai li veló irá. Bemicdashó taguél nafshí, meshichênu ishlách meherá. Veáz nashír bevêt codshí, amên amên shem hanorá.","Senhor do universo, que reinou antes de qualquer criatura ser formada. Quando tudo se fez por Sua vontade, então foi chamado Rei. E depois que tudo acabar, só Ele reinará, temível. Ele foi, Ele é e Ele será em glória. Ele é um, sem segundo que se compare ou se una a Ele. Sem começo e sem fim, dEle são a força e o domínio. Sem igual e sem semelhança, sem mudança nem troca. Sem junção e sem divisão, grande em força e poder. Ele é meu Deus, meu Redentor vivo, rocha na hora da angústia. Ele é meu estandarte e meu refúgio, a porção do meu cálice no dia em que clamo. Ele é quem cura e é o remédio, Ele vê e Ele ajuda. Em Sua mão entrego meu espírito, ao dormir e ao despertar. E com o espírito, o meu corpo: o Eterno está comigo, não temerei. No Seu santuário minha alma se alegrará; que envie logo o nosso Messias. Então cantaremos na casa sagrada: amém, amém ao Nome temível."],
+ bless("Talit","אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו, וְצִוָּנוּ לְהִתְעַטֵּף בַּצִּיצִית.","ashér kideshánu bemitsvotáv, vetsivánu lehit'atêf batsitsít.","que nos santificaste com Teus mandamentos e nos ordenaste envolver-nos no tsitsit."),
+ bless("Tefilin da mão","אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו, וְצִוָּנוּ לְהָנִיחַ תְּפִלִּין.","ashér kideshánu bemitsvotáv, vetsivánu lehaníach tefilín.","que nos santificaste com Teus mandamentos e nos ordenaste colocar tefilin."),
+ bless("Tefilin da cabeça (somente se houve conversa entre a da mão e a da cabeça)","אֲשֶׁר קִדְּשָׁנוּ בְּמִצְוֹתָיו, וְצִוָּנוּ עַל מִצְוַת תְּפִלִּין.","ashér kideshánu bemitsvotáv, vetsivánu al mitsvát tefilín.","que nos santificaste com Teus mandamentos e nos ordenaste o preceito dos tefilin."),
+ ["Veerastich (ao enrolar a fita na mão)","וְאֵרַשְׂתִּיךְ לִי לְעוֹלָם, וְאֵרַשְׂתִּיךְ לִי בְּצֶדֶק וּבְמִשְׁפָּט וּבְחֶסֶד וּבְרַחֲמִים. וְאֵרַשְׂתִּיךְ לִי בֶּאֱמוּנָה, וְיָדַעַתְּ אֶת יְהֹוָה.","Veerastích li leolám, veerastích li betsédec uvmishpát uvchéssed uvrachamím. Veerastích li beemuná, veiadáat et Adonai.","Eu te desposarei para sempre; desposarei com justiça, direito, bondade e misericórdia. Desposarei com fidelidade, e conhecerás o Eterno."],
+ ["Elu Devarim","אֵלּוּ דְבָרִים שֶׁאֵין לָהֶם שִׁעוּר: הַפֵּאָה, וְהַבִּכּוּרִים, וְהָרְאָיוֹן, וּגְמִילוּת חֲסָדִים, וְתַלְמוּד תּוֹרָה. אֵלּוּ דְבָרִים שֶׁאָדָם אוֹכֵל מִפֵּרוֹתֵיהֶם בָּעוֹלָם הַזֶּה וְהַקֶּרֶן קַיֶּמֶת לוֹ לָעוֹלָם הַבָּא, וְאֵלּוּ הֵן: כִּבּוּד אָב וָאֵם, וּגְמִילוּת חֲסָדִים, וּבִקּוּר חוֹלִים, וְהַכְנָסַת אוֹרְחִים, וְהַשְׁכָּמַת בֵּית הַכְּנֶסֶת, וַהֲבָאַת שָׁלוֹם בֵּין אָדָם לַחֲבֵרוֹ וּבֵין אִישׁ לְאִשְׁתּוֹ, וְתַלְמוּד תּוֹרָה כְּנֶגֶד כֻּלָּם.","Élu devarím sheên lahêm shiúr: hapeá, vehabicurím, veharaión, ugmilút chassadím, vetalmúd Torá. Élu devarím sheadám ochêl miperotehêm baolám hazê vehakéren caiémet lo laolám habá, veélu hen: kibúd av vaêm, ugmilút chassadím, uvicúr cholím, vehachnassát orchím, vehashcamát bet hakenésset, vahavaát shalóm ben adám lachaveró uvên ish leishtó, vetalmúd Torá kenégued culám.","Estas são as coisas que não têm medida fixa: o canto do campo, as primícias, o comparecimento ao Templo, os atos de bondade e o estudo da Torá. Estas são as coisas cujos frutos a pessoa desfruta neste mundo, e o principal permanece para o mundo vindouro: honrar pai e mãe, fazer atos de bondade, visitar os doentes, receber hóspedes, chegar cedo à sinagoga, promover a paz entre uma pessoa e o próximo e entre marido e mulher; e o estudo da Torá equivale a todas elas."],
+ ["Shemá (cubra os olhos)","שְׁמַע יִשְׂרָאֵל, יְהֹוָה אֱלֹהֵינוּ, יְהֹוָה אֶחָד.","Shemá Israel, Adonai Elohênu, Adonai echád.","Ouve, Israel: o Eterno é nosso Deus, o Eterno é um."],
+ ["Baruch Shem (em voz baixa)","בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד.","Baruch shem kevód malchutó leolám vaéd.","Bendito seja o Nome glorioso do Seu reino para todo o sempre."],
+ ["Ana Bechôach (oração importante)","אָנָּא, בְּכֹחַ גְּדֻלַּת יְמִינְךָ, תַּתִּיר צְרוּרָה. קַבֵּל רִנַּת, עַמְּךָ שַׂגְּבֵנוּ, טַהֲרֵנוּ נוֹרָא. נָא גִבּוֹר, דּוֹרְשֵׁי יִחוּדְךָ, כְּבָבַת שָׁמְרֵם. בָּרְכֵם טַהֲרֵם, רַחֲמֵי צִדְקָתְךָ, תָּמִיד גָּמְלֵם. חֲסִין קָדוֹשׁ, בְּרוֹב טוּבְךָ, נַהֵל עֲדָתֶךָ. יָחִיד גֵּאֶה, לְעַמְּךָ פְּנֵה, זוֹכְרֵי קְדֻשָּׁתֶךָ. שַׁוְעָתֵנוּ קַבֵּל, וּשְׁמַע צַעֲקָתֵנוּ, יוֹדֵעַ תַּעֲלוּמוֹת. (בלחש) בָּרוּךְ שֵׁם כְּבוֹד מַלְכוּתוֹ לְעוֹלָם וָעֶד.","Ána, becóach guedulát ieminchá, tatír tserurá. Cabêl rinát amechá, sagvênu, taharênu norá. Na guibór, dorshê ichudechá, kevavát shomrêm. Barechêm taharêm, rachamê tsidcatechá, tamíd gomlêm. Chassín cadósh, beróv tuvechá, nahêl adatechá. Iachíd gueê, leamechá penê, zocherê kedushatechá. Shav'atênu cabêl, ushmá tsaacatênu, iodêa taalumót. (Em voz baixa) Baruch shem kevód malchutó leolám vaéd.","Por favor, com a grandeza do poder da Tua direita, desata o que está preso. Aceita o canto do Teu povo; eleva-nos e purifica-nos, ó Temível. Ó Forte, guarda como a menina dos olhos os que buscam a Tua unidade. Abençoa-os, purifica-os, e concede-lhes sempre a Tua justiça misericordiosa. Poderoso e santo, com a Tua grande bondade conduz a Tua congregação. Único e exaltado, volta-Te para o Teu povo, que recorda a Tua santidade. Aceita nosso pedido e ouve nosso clamor, Tu que conheces o oculto. (Em voz baixa) Bendito seja o Nome glorioso do Seu reino para todo o sempre."],
+ ["Cadish Al Israel (somente com minian)","יִתְגַּדַּל וְיִתְקַדַּשׁ שְׁמֵהּ רַבָּא. (אָמֵן) בְּעָלְמָא דִּי בְרָא כִרְעוּתֵהּ, וְיַמְלִיךְ מַלְכוּתֵהּ, וְיַצְמַח פֻּרְקָנֵהּ, וִיקָרֵב מְשִׁיחֵהּ. (אָמֵן) בְּחַיֵּיכוֹן וּבְיוֹמֵיכוֹן וּבְחַיֵּי דְכָל בֵּית יִשְׂרָאֵל, בַּעֲגָלָא וּבִזְמַן קָרִיב, וְאִמְרוּ אָמֵן. יְהֵא שְׁמֵהּ רַבָּא מְבָרַךְ לְעָלַם וּלְעָלְמֵי עָלְמַיָּא. יִתְבָּרַךְ, וְיִשְׁתַּבַּח, וְיִתְפָּאַר, וְיִתְרוֹמַם, וְיִתְנַשֵּׂא, וְיִתְהַדָּר, וְיִתְעַלֶּה, וְיִתְהַלָּל שְׁמֵהּ דְּקֻדְשָׁא בְּרִיךְ הוּא. (אָמֵן) לְעֵלָּא מִן כָּל בִּרְכָתָא, שִׁירָתָא, תִּשְׁבְּחָתָא וְנֶחָמָתָא, דַּאֲמִירָן בְּעָלְמָא, וְאִמְרוּ אָמֵן. עַל יִשְׂרָאֵל וְעַל רַבָּנָן, וְעַל תַּלְמִידֵיהוֹן וְעַל כָּל תַּלְמִידֵי תַלְמִידֵיהוֹן, דְּעָסְקִין בְּאוֹרַיְתָא קַדִּשְׁתָּא, דִּי בְאַתְרָא הָדֵין וְדִי בְכָל אֲתַר וַאֲתַר, יְהֵא לָנָא וּלְהוֹן וּלְכוֹן חִנָּא וְחִסְדָּא וְרַחֲמֵי מִן קֳדָם מָארֵי שְׁמַיָּא וְאַרְעָא, וְאִמְרוּ אָמֵן. יְהֵא שְׁלָמָא רַבָּא מִן שְׁמַיָּא, חַיִּים וְשָׂבָע וִישׁוּעָה וְנֶחָמָה וְשֵׁיזָבָא וּרְפוּאָה וּגְאֻלָּה וּסְלִיחָה וְכַפָּרָה וְרֵיוַח וְהַצָּלָה, לָנוּ וּלְכָל עַמּוֹ יִשְׂרָאֵל, וְאִמְרוּ אָמֵן. עוֹשֶׂה שָׁלוֹם בִּמְרוֹמָיו, הוּא בְרַחֲמָיו יַעֲשֶׂה שָׁלוֹם עָלֵינוּ וְעַל כָּל עַמּוֹ יִשְׂרָאֵל, וְאִמְרוּ אָמֵן.","Itgadál veitcadásh shemê rabá. (Amên) Bealmá di verá chir'utê, veiamlích malchutê, veiatsmách purcanê, vicarêv meshichê. (Amên) Bechaiechón uviomechón uvchaiê dechol bêt Israel, baagalá uvizmán carív, veimrú amên. Iehê shemê rabá mevarách lealám ulealmê almaiá. Itbarách, veishtabách, veitpaár, veitromám, veitnassê, veithadár, veitalê, veithalál shemê decudshá berích hu. (Amên) Leêla min col birchatá, shiratá, tishbechatá venechamatá, daamirán bealmá, veimrú amên. Al Israel veál rabanán, veál talmidehón veál col talmidê talmidehón, deaskín beoraitá cadishtá, di veatrá hadên vedí vechól atár vaatár, iehê laná ulhón ulchón chiná vechisdá verachamê min codám marê shemaiá vear'á, veimrú amên. Iehê shelamá rabá min shemaiá, chaím vessavá vishuá venechamá vesheizavá urfuá ugulá uslichá vechapará verévach vehatsalá, lánu ulchól amó Israel, veimrú amên. Ossê shalóm bimromáv, hu verachamáv iaassê shalóm alênu veál col amó Israel, veimrú amên.","Seja engrandecido e santificado o Seu grande Nome (Amém) no mundo que criou segundo a Sua vontade; que estabeleça o Seu reino, faça brotar a Sua redenção e aproxime o Seu Messias (Amém), em vossa vida, em vossos dias e na vida de toda a casa de Israel, depressa e em breve; e dizei amém. Seja o Seu grande Nome bendito para sempre e eternamente. Bendito, louvado, glorificado, exaltado, elevado, honrado, enaltecido e celebrado seja o Nome do Santo, bendito seja (Amém), acima de todas as bênçãos, cânticos, louvores e consolos ditos no mundo; e dizei amém. Sobre Israel, sobre os sábios, seus discípulos e os discípulos destes, que se ocupam da santa Torá aqui e em todo lugar, haja para nós, para eles e para vós graça, bondade e misericórdia da parte do Senhor dos céus e da terra; e dizei amém. Haja grande paz dos céus, vida, fartura, salvação, consolo, livramento, cura, redenção, perdão, expiação, alívio e resgate, para nós e todo o Seu povo Israel; e dizei amém. Aquele que faz a paz nas alturas, em Sua misericórdia faça paz sobre nós e sobre todo o Seu povo Israel; e dizei amém."]
+];
+// seções na ordem do livro: título do primeiro item -> [nome, o que ainda falta ao final]
+var SID_SECTIONS = {
+  "Modê Aní (ao despertar)":["1. Bênçãos da manhã (págs. 1–5)",""],
+  "Adon Olam":["2. Adon Olam e Patach Eliyahu (págs. 6–9)","Falta: Patach Eliyahu."],
+  "Talit":["3. Talit e Tefilin (págs. 10–13)","Faltam: Vaidaber e Vehaiá, oração de Ana e os trechos antes da Akedá."],
+  "Elu Devarim":["4. Akedá e estudo da manhã (págs. 13–19)","Faltam: Leshem Yichud, Harêni, Akedá, Ribonô shel Olam e versículos (págs. 13–18), Leolam, Aval e Lefichách (págs. 18–19)."],
+  "Shemá (cubra os olhos)":["5. Shemá (pág. 20)","Falta: o restante da pág. 20 ao início da pág. 21."],
+  "Ana Bechôach (oração importante)":["6. Ana Bechôach e Cadish (págs. 25–30)","Faltam: Korbanot, Ketoret e Abaiê (págs. 21–24), Ribon haOlamim (pág. 25), Ezehú e Ribi Yishmael (págs. 26–29) e o que vem depois da pág. 30."]
+};
+var sidPending = "";
+function sidNote(){
+  if(!sidPending) return;
+  var n = document.createElement("p"); n.className = "muted"; n.style.padding = "10px 0"; n.textContent = sidPending;
+  document.getElementById("siddurList").appendChild(n);
+}
+SIDDUR.forEach(function(s){
+  var sec = SID_SECTIONS[s[0]];
+  if(sec){
+    sidNote(); sidPending = sec[1];
+    var h = document.createElement("h2"); h.textContent = sec[0]; h.style.scrollMarginTop = "80px"; h.style.marginTop = "18px";
+    document.getElementById("siddurList").appendChild(h);
+    var go1 = document.createElement("button"); go1.className = "btn ghost"; go1.textContent = sec[0];
+    go1.style.cssText = "display:block;width:100%;text-align:left;margin-bottom:6px";
+    go1.addEventListener("click", function(){ h.scrollIntoView({block:"start"}); });
+    document.getElementById("siddurIndex").appendChild(go1);
+  }
+  var box = document.createElement("div"); box.className = "sid-item";
+  [["h3","",s[0]],["p","sid-he",s[1]],["p","sid-tl",s[2]],["p","sid-pt",s[3]]].forEach(function(x){
+    var el = document.createElement(x[0]);
+    if(x[1]) el.className = x[1];
+    if(x[1]==="sid-he"){ el.dir = "rtl"; el.lang = "he"; }
+    el.textContent = x[2];
+    box.appendChild(el);
+  });
+  document.getElementById("siddurList").appendChild(box);
+});
+
+sidNote();
+
+// ---------- Navegação ----------
+var views = ["home","plans","bible","notes","dictionary","siddur"];
+function go(name){
+  views.forEach(function(v){
+    document.getElementById("view-"+v).classList.toggle("active", v===name);
+  });
+  document.querySelectorAll("nav.tabs button").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-go")===name);
+  });
+  document.getElementById("backBtn").classList.toggle("show", name!=="home");
+  closeToolbar();
+  if(name==="siddur") window.scrollTo(0,0);
+  if(name==="notes") renderNotes();
+  if(name==="home") renderHome();
+}
+document.querySelectorAll("[data-go]").forEach(function(el){
+  el.addEventListener("click", function(){ go(el.getAttribute("data-go")); });
+});
+document.getElementById("backBtn").addEventListener("click", function(){ go("home"); });
+
+// ---------- Planos ----------
+function renderPlanList(){
+  var host = document.getElementById("planList");
+  host.innerHTML = "";
+  PLANS.forEach(function(p){
+    var row = document.createElement("div");
+    row.className = "plan-row";
+    var active = state.plan === p.id;
+    row.innerHTML = '<div style="flex:1"><strong>'+p.name+'</strong><div class="muted">'+p.days.length+' dia(s)</div></div>';
+    var btn = document.createElement("button");
+    btn.className = "btn" + (active ? "" : " ghost");
+    btn.textContent = active ? "Selecionado" : "Usar este";
+    btn.addEventListener("click", function(){
+      state.plan = p.id; save(); renderPlanList(); renderHome(); go("home");
+    });
+    row.appendChild(btn);
+    host.appendChild(row);
+  });
+}
+
+function currentPlan(){ return PLANS.find(function(p){ return p.id === state.plan; }); }
+
+function renderHome(){
+  renderStats();
+  renderVerseOfDay();
+  var plan = currentPlan();
+  document.getElementById("homeNoPlan").style.display = plan ? "none" : "block";
+  document.getElementById("homeWithPlan").style.display = plan ? "block" : "none";
+  if(!plan) return;
+  var done = (state.planProgress[plan.id] || []).length;
+  var total = plan.days.length;
+  var pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById("planName").textContent = plan.name;
+  document.getElementById("planDayLabel").textContent = done+"/"+total+" concluído(s)";
+  document.getElementById("planProgressBar").style.width = pct+"%";
+  var dayIndex = Math.min(done, total-1);
+  var day = plan.days[dayIndex];
+
+  var todayWrap = document.getElementById("planTodayText");
+  todayWrap.innerHTML = "";
+  var p1 = document.createElement("p");
+  p1.style.margin = "0 0 6px";
+  p1.textContent = day.label || "";
+  if(day.text) p1.textContent += ": " + day.text;
+  todayWrap.appendChild(p1);
+  if(day.readings){
+    var p1b = document.createElement("p");
+    p1b.style.margin = "0 0 6px";
+    p1b.style.color = "var(--sub)";
+    p1b.textContent = day.readings.map(function(r){ return r.title; }).join(" · ");
+    todayWrap.appendChild(p1b);
+  }
+  if(day.reflect){
+    var p2 = document.createElement("p");
+    p2.style.margin = "0";
+    p2.style.fontStyle = "italic";
+    p2.style.color = "var(--sub)";
+    p2.textContent = "Para refletir: "+day.reflect;
+    todayWrap.appendChild(p2);
+  }
+
+  var btnDone = document.getElementById("btnMarkDone");
+  var already = (state.planProgress[plan.id]||[]).indexOf(dayIndex) > -1;
+  btnDone.textContent = already ? "Já marcado como lido" : "Marcar como lido";
+  btnDone.disabled = already;
+
+  var notice = document.getElementById("openNotice");
+  notice.style.display = "none";
+  var readingBtnsHost = document.getElementById("readingButtons");
+  var btnOpenToday = document.getElementById("btnOpenToday");
+
+  function openReading(book, chap){
+    if(!book){ notice.style.display = "block"; return; }
+    notice.style.display = "none";
+    loadBook(book, function(status){
+      if(status === "ok"){
+        notice.style.display = "none";
+        selectBook(book, chap);
+        go("bible");
+      } else {
+        notice.style.display = "block";
+      }
+    });
+  }
+
+  if(day.readings){
+    btnOpenToday.style.display = "none";
+    readingBtnsHost.style.display = "block";
+    readingBtnsHost.innerHTML = "";
+    day.readings.forEach(function(r){
+      var b = document.createElement("button");
+      b.className = "btn ghost";
+      b.style.display = "block";
+      b.style.width = "100%";
+      b.style.marginBottom = "6px";
+      b.style.textAlign = "left";
+      b.textContent = "Ler: " + r.title;
+      b.addEventListener("click", function(){ openReading(r.book, r.chap); });
+      readingBtnsHost.appendChild(b);
+    });
+  } else {
+    btnOpenToday.style.display = "";
+    readingBtnsHost.style.display = "none";
+    btnOpenToday.onclick = function(){ openReading(day.openBook, day.openChap); };
+  }
+
+  btnDone.onclick = function(){
+    if(already) return;
+    state.planProgress[plan.id] = (state.planProgress[plan.id]||[]).concat([dayIndex]);
+    registerStudyActivity();
+    save(); renderHome();
+  };
+}
+
+// ---------- Bíblia ----------
+var bookSelect = document.getElementById("bookSelect");
+var chapSelect = document.getElementById("chapSelect");
+var otGroup = document.createElement("optgroup"); otGroup.label = "Antigo Testamento";
+var ntGroup = document.createElement("optgroup"); ntGroup.label = "Novo Testamento";
+BOOK_CHAPTERS.forEach(function(b, idx){
+  var opt = document.createElement("option");
+  opt.value = b[0]; opt.textContent = b[0];
+  (idx < 39 ? otGroup : ntGroup).appendChild(opt);
+});
+bookSelect.appendChild(otGroup);
+bookSelect.appendChild(ntGroup);
+
+function chapterCountOf(book){
+  for(var i=0;i<BOOK_CHAPTERS.length;i++){ if(BOOK_CHAPTERS[i][0]===book) return BOOK_CHAPTERS[i][1]; }
+  return 1;
+}
+function fillChapters(book){
+  chapSelect.innerHTML = "";
+  var n = chapterCountOf(book);
+  for(var c=1;c<=n;c++){
+    var opt = document.createElement("option");
+    opt.value = c; opt.textContent = "Cap. "+c;
+    chapSelect.appendChild(opt);
+  }
+}
+function verseKey(book, chap, n){ return book+"|"+chap+"|"+n; }
+
+function renderChapter(book, chap){
+  document.getElementById("readerTitle").textContent = book+" "+chap;
+  var host = document.getElementById("readerBody");
+  host.innerHTML = "";
+  var loadingMsg = document.createElement("p");
+  loadingMsg.className = "muted";
+  loadingMsg.textContent = "Carregando texto...";
+  host.appendChild(loadingMsg);
+  var hint = document.getElementById("readerHint");
+  loadBook(book, function(status){
+    if(bookSelect.value !== book || parseInt(chapSelect.value,10) !== chap) return; // usuário já mudou de capítulo
+    host.innerHTML = "";
+    if(status !== "ok" || !BIBLE[book] || !BIBLE[book][chap]){
+      hint.style.display = "none";
+      var err = document.createElement("p");
+      err.className = "muted";
+      err.textContent = status === "error"
+        ? "Não foi possível carregar o texto agora. Verifique sua conexão e tente novamente."
+        : "Este trecho ainda não está disponível no app (ainda não encontrei uma fonte confiável e de domínio público para ele).";
+      host.appendChild(err);
+      return;
+    }
+    hint.style.display = "";
+    markChapterRead(book, chap);
+    renderStats();
+    var verses = BIBLE[book][chap] || [];
+    verses.forEach(function(v){
+      var key = verseKey(book, chap, v.n);
+      var div = document.createElement("div");
+      div.className = "verse";
+      var hl = state.highlights[key];
+      if(hl) div.classList.add(hl);
+      if(state.notes[key]) div.classList.add("note-flag");
+      var num = document.createElement("span");
+      num.className = "num";
+      num.textContent = v.n;
+      div.appendChild(num);
+      div.appendChild(document.createTextNode(v.t));
+      div.dataset.key = key;
+      div.addEventListener("click", function(){ onVerseTap(div, book, chap, v.n); });
+      host.appendChild(div);
+    });
+  });
+}
+
+function selectBook(book, chap){
+  bookSelect.value = book;
+  fillChapters(book);
+  chapSelect.value = chap || 1;
+  renderChapter(bookSelect.value, parseInt(chapSelect.value,10));
+}
+
+bookSelect.addEventListener("change", function(){
+  fillChapters(bookSelect.value);
+  renderChapter(bookSelect.value, parseInt(chapSelect.value,10));
+});
+chapSelect.addEventListener("change", function(){
+  renderChapter(bookSelect.value, parseInt(chapSelect.value,10));
+});
+
+// ---------- Toolbar de grifo/nota ----------
+var toolbar = document.getElementById("toolbar");
+var selected = null; // {el, book, chap, n, key}
+
+function onVerseTap(el, book, chap, n){
+  document.querySelectorAll(".verse.sel").forEach(function(e){ e.classList.remove("sel"); });
+  if(selected && selected.key === verseKey(book,chap,n)){
+    closeToolbar();
+    return;
+  }
+  el.classList.add("sel");
+  selected = { el:el, book:book, chap:chap, n:n, key:verseKey(book,chap,n) };
+  toolbar.classList.add("show");
+}
+function closeToolbar(){
+  toolbar.classList.remove("show");
+  document.querySelectorAll(".verse.sel").forEach(function(e){ e.classList.remove("sel"); });
+  selected = null;
+}
+toolbar.querySelectorAll("[data-c]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    if(!selected) return;
+    var color = btn.getAttribute("data-c");
+    selected.el.classList.remove("hl-yellow","hl-green","hl-blue","hl-pink");
+    selected.el.classList.add(color);
+    state.highlights[selected.key] = color;
+    save();
+    closeToolbar();
+  });
+});
+document.getElementById("tbClear").addEventListener("click", function(){
+  if(!selected) return;
+  selected.el.classList.remove("hl-yellow","hl-green","hl-blue","hl-pink");
+  delete state.highlights[selected.key];
+  save();
+  closeToolbar();
+});
+document.getElementById("tbNote").addEventListener("click", function(){
+  if(!selected) return;
+  openNoteDialog(selected.book, selected.chap, selected.n, selected.key);
+});
+
+// ---------- Diálogo de nota ----------
+var noteDialogBg = document.getElementById("noteDialogBg");
+var noteTextEl = document.getElementById("noteText");
+var noteRefEl = document.getElementById("noteDialogRef");
+var noteDialogKey = null;
+function openNoteDialog(book, chap, n, key){
+  noteDialogKey = key;
+  noteRefEl.textContent = book+" "+chap+":"+n;
+  noteTextEl.value = state.notes[key] || "";
+  noteDialogBg.classList.add("show");
+  setTimeout(function(){ noteTextEl.focus(); }, 50);
+}
+document.getElementById("noteCancel").addEventListener("click", function(){
+  noteDialogBg.classList.remove("show");
+  closeToolbar();
+});
+document.getElementById("noteSave").addEventListener("click", function(){
+  var text = noteTextEl.value.trim();
+  if(text){ state.notes[noteDialogKey] = text; } else { delete state.notes[noteDialogKey]; }
+  save();
+  noteDialogBg.classList.remove("show");
+  closeToolbar();
+  var book = bookSelect.value, chap = parseInt(chapSelect.value,10);
+  renderChapter(book, chap);
+});
+
+// ---------- Notas (lista) ----------
+function renderNotes(){
+  var host = document.getElementById("notesList");
+  var keys = Object.keys(state.notes);
+  var hlKeys = Object.keys(state.highlights).filter(function(k){ return !(k in state.notes); });
+  var all = keys.concat(hlKeys);
+  if(all.length === 0){
+    host.innerHTML = '<div class="empty">Você ainda não grifou nem anotou nenhum versículo.<br>Vá até a aba Bíblia e toque em um versículo.</div>';
+    return;
+  }
+  host.innerHTML = "";
+  all.forEach(function(key){
+    var parts = key.split("|");
+    var book = parts[0], chap = parts[1], n = parts[2];
+    var item = document.createElement("div");
+    item.className = "note-item";
+    var hlColor = state.highlights[key];
+    var swatch = hlColor ? '<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle" class="'+hlColor+'"></span>' : "";
+    item.innerHTML = '<div class="ref">'+swatch+book+' '+chap+':'+n+'</div>';
+    if(state.notes[key] !== undefined){
+      var ta = document.createElement("textarea");
+      ta.value = state.notes[key];
+      ta.addEventListener("change", function(){
+        var t = ta.value.trim();
+        if(t){ state.notes[key] = t; } else { delete state.notes[key]; }
+        save();
+      });
+      item.appendChild(ta);
+    }
+    var del = document.createElement("button");
+    del.className = "btn ghost";
+    del.style.marginTop = "8px";
+    del.style.fontSize = "12.5px";
+    del.style.minHeight = "34px";
+    del.textContent = "Remover";
+    del.addEventListener("click", function(){
+      delete state.notes[key];
+      delete state.highlights[key];
+      save();
+      renderNotes();
+      if(bookSelect.value === book && parseInt(chapSelect.value,10) === parseInt(chap,10)){
+        renderChapter(book, parseInt(chap,10));
+      }
+    });
+    item.appendChild(del);
+    host.appendChild(item);
+  });
+}
+
+// ---------- Inicialização ----------
+applyThemeMode();
+document.documentElement.style.setProperty("--verse-fs", (state.verseFontSize||17)+"px");
+renderReminderUI();
+renderPlanList();
+selectBook(BOOK_CHAPTERS[0][0]);
+renderHome();
+renderDictionary("");
+
+})();
+</script>
+</body>
+</html>
