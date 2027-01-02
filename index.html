@@ -481,7 +481,8 @@ var STRONGS_LOAD = null;
 function loadStrongs(cb){
   if(Object.keys(STRONGS).length){ cb(); return; }
   if(!STRONGS_LOAD){
-    STRONGS_LOAD = fetch("strongs-hebrew.json").then(r=>r.json()).then(data=>{
+    STRONGS_LOAD = fetch("hebrew-words.json").then(r=>r.json()).then(d=>{window.HEBREW_WORDS=d||{};}).catch(()=>{window.HEBREW_WORDS={};});
+  fetch("strongs-hebrew.json").then(r=>r.json()).then(data=>{
       STRONGS = data || {};
     }).catch(()=>{ STRONGS = {}; });
   }
@@ -2026,12 +2027,31 @@ function renderChapter(book, chap, silent){
       num.textContent = v.n;
       div.appendChild(num);
       // Hebrew if available
-      if(hebVerses && hebVerses[idx]){
+      var wordData = null;
+      if(window.HEBREW_WORDS && window.HEBREW_WORDS[book] && window.HEBREW_WORDS[book][chapter] && window.HEBREW_WORDS[book][chapter][verseNum]){
+        wordData = window.HEBREW_WORDS[book][chapter][verseNum];
+      }
+      if(wordData && wordData.length){
+        var heb = document.createElement("div");
+        heb.className = "hebrew-verse";
+        wordData.forEach(function(wd, i){
+          var span = document.createElement("span");
+          span.className = "heb-word";
+          span.textContent = wd.t;
+          span.dataset.strong = wd.s || "";
+          span.addEventListener("click", function(e){
+            e.stopPropagation();
+            if(wd.s) loadStrongs(function(){ showDictEntry(wd.s); });
+          });
+          heb.appendChild(span);
+          if(i < wordData.length-1) heb.appendChild(document.createTextNode(" "));
+        });
+        div.appendChild(heb);
+      } else if(hebVerses && hebVerses[idx]){
         var heb = document.createElement("div");
         heb.className = "hebrew-verse";
         heb.textContent = hebVerses[idx];
         div.appendChild(heb);
-        // Make words clickable after load
         loadStrongs(function(){ makeHebrewClickable(heb); });
       }
       var pt = document.createElement("div");
