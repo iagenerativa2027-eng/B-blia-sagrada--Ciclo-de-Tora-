@@ -373,118 +373,15 @@ var HEBREW = {};
 
 var STRONGS = {};
 
-var STRONGS_PT = {};
-function loadStrongsPt(cb){
-  if(Object.keys(STRONGS_PT).length){ cb(); return; }
-  fetch("strongs-pt.json").then(r=>r.json()).then(data=>{
+
+  /* disabled */.then(r=>r.json()).then(data=>{
     STRONGS_PT = data || {};
   }).catch(()=>{ STRONGS_PT = {}; }).then(cb);
 }
 
 
 // Definições em português para as palavras mais comuns
-var PT_DEFS = {
-  "H430": "Deus; deuses. Usado especialmente para o Deus supremo.",
-  "H853": "Sinal do objeto direto (não se traduz).",
-  "H1254": "Criar; fazer; formar.",
-  "H776": "Terra; solo; país.",
-  "H8064": "Céu; céus.",
-  "H7225": "Princípio; começo; primeiro.",
-  "H1961": "Ser; existir; tornar-se.",
-  "H8414": "Vazio; confusão; caos.",
-  "H922": "Vazio; deserto; sem forma.",
-  "H2822": "Trevas; escuridão.",
-  "H6440": "Rosto; presença; diante de.",
-  "H4325": "Águas; água.",
-  "H7307": "Espírito; vento; sopro.",
-  "H7363": "Pairar; mover-se.",
-  "H559": "Dizer; falar.",
-  "H216": "Luz.",
-  "H7200": "Ver; olhar.",
-  "H2896": "Bom; bem.",
-  "H914": "Separar; dividir.",
-  "H996": "Entre.",
-  "H3117": "Dia.",
-  "H3915": "Noite.",
-  "H6153": "Tarde.",
-  "H1242": "Manhã.",
-  "H259": "Um; primeiro.",
-  "H8145": "Segundo.",
-  "H7992": "Terceiro.",
-  "H7243": "Quarto.",
-  "H2549": "Quinto.",
-  "H8345": "Sexto.",
-  "H7637": "Sétimo.",
-  "H8083": "Oitavo.",
-  "H8672": "Nono.",
-  "H6218": "Décimo.",
-  "H2821": "Escurecer; tornar escuro.",
-  "H8415": "Abismo; profundidade; o mar profundo.",
-  "H6440": "Face; rosto; presença.",
-  "H5921": "Sobre; acima de.",
-  "H4325": "Águas.",
-  "H7307": "Espírito; vento.",
-  "H7363": "Pairar; flutuar.",
-  "H1961": "Estar; ser; haver.",
-  "H8414": "Desordenado; vazio; caos.",
-  "H922": "Vazio; desolado.",
-  "H2822": "Trevas.",
-  "H6440": "Face.",
-  "H5927": "Subir; elevar-se.",
-  "H3318": "Sair; ir para fora.",
-  "H935": "Entrar; vir.",
-  "H1980": "Andar; ir.",
-  "H5414": "Dar; colocar.",
-  "H3947": "Tomar; pegar.",
-  "H7121": "Chamar; invocar.",
-  "H7760": "Colocar; pôr.",
-  "H6213": "Fazer; realizar.",
-  "H7200": "Ver.",
-  "H3045": "Conhecer; saber.",
-  "H8085": "Ouvir; escutar.",
-  "H559": "Dizer.",
-  "H1696": "Falar.",
-  "H7121": "Chamar.",
-  "H7126": "Aproximar-se; chegar perto.",
-  "H1980": "Andar.",
-  "H3381": "Descer.",
-  "H5927": "Subir.",
-  "H3318": "Sair.",
-  "H935": "Entrar.",
-  "H3212": "Ir.",
-  "H935": "Vir.",
-  "H1980": "Caminhar.",
-  "H6440": "Diante de; face.",
-  "H854": "Com; junto com.",
-  "H5921": "Sobre.",
-  "H8478": "Debaixo de; sob.",
-  "H996": "Entre.",
-  "H413": "Para; a; em direção a.",
-  "H4480": "De; a partir de.",
-  "H5704": "Até; até que.",
-  "H3588": "Que; porque; pois.",
-  "H518": "Se; ou.",
-  "H3808": "Não; não.",
-  "H369": "Não há; não existe.",
-  "H3426": "Há; existe.",
-  "H1931": "Ele; ela; este.",
-  "H2088": "Este; esta.",
-  "H2063": "Esta.",
-  "H428": "Estes.",
-  "H2007": "Aquelas.",
-  "H834": "Que; o qual; quem.",
-  "H3605": "Todo; tudo; cada.",
-  "H259": "Um.",
-  "H8147": "Dois.",
-  "H7969": "Três.",
-  "H702": "Quatro.",
-  "H2568": "Cinco.",
-  "H8337": "Seis.",
-  "H7651": "Sete.",
-  "H8083": "Oito.",
-  "H8672": "Nove.",
-  "H6235": "Dez."
-};
+
 
 var STRONGS_LOAD = null;
 function loadStrongs(cb){
@@ -2049,35 +1946,7 @@ function renderChapter(book, chap, silent){
       num.textContent = v.n;
       div.appendChild(num);
       // Hebrew if available
-      var wordData = null;
-      if(window.HEBREW_WORDS && window.HEBREW_WORDS[book] && window.HEBREW_WORDS[book][chapter] && window.HEBREW_WORDS[book][chapter][verseNum]){
-        wordData = window.HEBREW_WORDS[book][chapter][verseNum];
-      }
-      if(wordData && wordData.length){
-        var heb = document.createElement("div");
-        heb.className = "hebrew-verse";
-        wordData.forEach(function(wd, i){
-          var span = document.createElement("span");
-          span.className = "heb-word";
-          span.textContent = wd.t;
-          span.dataset.strong = wd.s || "";
-          span.addEventListener("click", function(e){
-            e.stopPropagation();
-            if(wd.s){
-  if(!window.HEBREW_WORDS || Object.keys(window.HEBREW_WORDS).length === 0){
-    fetch("hebrew-words.json").then(r=>r.json()).then(d=>{window.HEBREW_WORDS=d||{};}).catch(()=>{window.HEBREW_WORDS={};}).then(function(){
-      loadStrongs(function(){ loadStrongsPt(function(){ showDictEntry(wd.s); }); });
-    });
-  } else {
-    loadStrongs(function(){ loadStrongsPt(function(){ showDictEntry(wd.s); }); });
-  }
-}
-          });
-          heb.appendChild(span);
-          if(i < wordData.length-1) heb.appendChild(document.createTextNode(" "));
-        });
-        div.appendChild(heb);
-      } else if(hebVerses && hebVerses[idx]){
+      if(hebVerses && hebVerses[idx]){
         var heb = document.createElement("div");
         heb.className = "hebrew-verse";
         heb.textContent = hebVerses[idx];
