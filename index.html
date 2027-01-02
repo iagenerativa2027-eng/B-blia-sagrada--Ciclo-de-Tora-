@@ -121,6 +121,9 @@ nav.tabs svg{width:22px;height:22px}
   .stat-chip span{font-size:10px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.hebrew-verse{direction:rtl;text-align:right;font-family:"SBL Hebrew","Ezra SIL","Times New Roman",serif;font-size:1.15em;line-height:1.8;margin-bottom:4px;color:var(--ink);}
+.hebrew-verse + .pt-text{margin-top:2px;}
 </style>
 </head>
 <body>
@@ -352,7 +355,21 @@ nav.tabs svg{width:22px;height:22px}
 // Fonte: Bíblia Livre (BLIVRE), © Diego Santos, Mario Sérgio e Marco Teles,
 // http://sites.google.com/site/biblialivre/ — licença CC BY 4.0 Brasil.
 // Texto carregado de bible-data.json (arquivo separado, para a página abrir mais rápido no celular).
-var BIBLE = {};          // cache: BIBLE[livro][capitulo] = [{n,t}, ...]
+var BIBLE = {};
+
+var HEBREW = {};          // HEBREW[bookNum][chap] = [verseText, ...]
+var HEBREW_RAW = null;
+var HEBREW_LOAD = null;
+function loadHebrew(cb){
+  if(HEBREW_RAW){ cb(); return; }
+  if(!HEBREW_LOAD){
+    HEBREW_LOAD = fetch("hebrew-data.json").then(function(r){ return r.json(); }).then(function(data){
+      HEBREW_RAW = data || {};
+    }).catch(function(){ HEBREW_RAW = {}; });
+  }
+  HEBREW_LOAD.then(cb);
+}
+          // cache: BIBLE[livro][capitulo] = [{n,t}, ...]
 var BIBLE_RAW = null;    // todo o texto bíblico
 var BIBLE_LOAD = null;   // Promise do carregamento único do JSON
 
@@ -1770,7 +1787,11 @@ function renderChapter(book, chap, silent){
   loadingMsg.textContent = "Carregando texto...";
   host.appendChild(loadingMsg);
   var hint = document.getElementById("readerHint");
+  // Book number for Hebrew (1-39 = OT)
+  var bookNum = BOOK_CHAPTERS.findIndex(function(b){ return b[0] === book; }) + 1;
+  var isOT = bookNum >= 1 && bookNum <= 39;
   loadBook(book, function(status){
+    function doRender(){
     if(bookSelect.value !== book || parseInt(chapSelect.value,10) !== chap) return; // usuário já mudou de capítulo
     host.innerHTML = "";
     if(status !== "ok" || !BIBLE[book] || !BIBLE[book][chap]){
@@ -1787,7 +1808,9 @@ function renderChapter(book, chap, silent){
     if(!silent) markChapterRead(book, chap);
     renderStats();
     var verses = BIBLE[book][chap] || [];
-    verses.forEach(function(v){
+    var hebVerses = (isOT && HEBREW_RAW && HEBREW_RAW[String(bookNum)] && HEBREW_RAW[String(bookNum)][String(chap)]) 
+                    ? HEBREW_RAW[String(bookNum)][String(chap)] : null;
+    verses.forEach(function(v, idx){
       var key = verseKey(book, chap, v.n);
       var div = document.createElement("div");
       div.className = "verse";
@@ -1798,11 +1821,27 @@ function renderChapter(book, chap, silent){
       num.className = "num";
       num.textContent = v.n;
       div.appendChild(num);
-      div.appendChild(document.createTextNode(v.t));
+      // Hebrew if available
+      if(hebVerses && hebVerses[idx]){
+        var heb = document.createElement("div");
+        heb.className = "hebrew-verse";
+        heb.textContent = hebVerses[idx];
+        div.appendChild(heb);
+      }
+      var pt = document.createElement("div");
+      pt.className = "pt-text";
+      pt.textContent = v.t;
+      div.appendChild(pt);
       div.dataset.key = key;
       div.addEventListener("click", function(){ onVerseTap(div, book, chap, v.n); });
       host.appendChild(div);
     });
+    } // end doRender
+    if(isOT){
+      loadHebrew(function(){ doRender(); });
+    } else {
+      doRender();
+    }
   });
 }
 
