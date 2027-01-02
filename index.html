@@ -166,7 +166,7 @@ nav.tabs svg{width:22px;height:22px}
           <button class="btn ghost" id="btnPlanNext" style="min-height:34px;padding:0 10px;font-size:12.5px">Semana seguinte ▶</button>
         </div>
         <div class="row" id="planTodayJumpRow" style="display:none;margin-top:6px">
-          <button class="btn ghost" id="btnPlanToday" style="width:100%;min-height:32px;font-size:12px">Ir para a semana atual</button>
+          <button class="btn ghost" id="btnPlanToday" style="width:100%;min-height:44px;font-size:14px">Ir para a parashá desta semana</button>
         </div>
         <div id="planTodayText" style="margin:10px 0 12px"></div>
         <div id="readingButtons" style="display:none;margin:0 0 10px"></div>
@@ -314,6 +314,17 @@ nav.tabs svg{width:22px;height:22px}
     </div>
     <div class="row">
       <button class="btn ghost" id="exportCloseBtn" style="width:100%">Fechar</button>
+    </div>
+  </div>
+</div>
+
+<div class="dialog-bg" id="parashaJumpDialogBg">
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="parashaJumpTitle">
+    <h3 id="parashaJumpTitle">Parashá desta semana</h3>
+    <p id="parashaJumpText" style="margin:0 0 4px">Quer pular para a parashá desta semana e marcar as anteriores como concluídas?</p>
+    <div class="row">
+      <button class="btn ghost" id="parashaJumpCancel">Cancelar</button>
+      <button class="btn" id="parashaJumpConfirm">Confirmar</button>
     </div>
   </div>
 </div>
@@ -1374,6 +1385,8 @@ function go(name){
   document.getElementById("backBtn").classList.toggle("show", name!=="home");
   document.getElementById("headerTitle").textContent = VIEW_TITLES[name] || "Estudo Bíblico";
   closeToolbar();
+  var jumpDialog = document.getElementById("parashaJumpDialogBg");
+  if(jumpDialog) jumpDialog.classList.remove("show");
   window.scrollTo(0, 0);
   if(name==="notes") renderNotes();
   if(name==="home") renderHome();
@@ -1594,6 +1607,46 @@ function splitTorahIntoAliyot(book, refStr, n){
   return parts;
 }
 
+var parashaJumpTarget = null;
+function openParashaJumpDialog(curIdx){
+  parashaJumpTarget = curIdx;
+  document.getElementById("parashaJumpDialogBg").classList.add("show");
+}
+function closeParashaJumpDialog(){
+  document.getElementById("parashaJumpDialogBg").classList.remove("show");
+}
+function showCurrentParashaWeek(){
+  if(!state.planView) state.planView = {};
+  if(typeof parashaJumpTarget === "number"){
+    state.planView["parasha-semanal"] = parashaJumpTarget;
+  }
+  save();
+  renderHome();
+}
+function markEarlierParashiotDone(curIdx){
+  var done = state.planProgress["parasha-semanal"] || [];
+  var seen = {};
+  done.forEach(function(i){ seen[i] = true; });
+  for(var i=0; i<curIdx; i++) seen[i] = true;
+  state.planProgress["parasha-semanal"] = Object.keys(seen).map(function(k){ return parseInt(k,10); }).sort(function(a,b){ return a-b; });
+}
+document.getElementById("parashaJumpCancel").addEventListener("click", function(){
+  closeParashaJumpDialog();
+  showCurrentParashaWeek();
+});
+document.getElementById("parashaJumpConfirm").addEventListener("click", function(){
+  var curIdx = parashaJumpTarget;
+  closeParashaJumpDialog();
+  if(typeof curIdx === "number") markEarlierParashiotDone(curIdx);
+  showCurrentParashaWeek();
+});
+document.getElementById("parashaJumpDialogBg").addEventListener("click", function(e){
+  if(e.target === this){
+    closeParashaJumpDialog();
+    showCurrentParashaWeek();
+  }
+});
+
 function renderHome(){
   renderStats();
   renderVerseOfDay();
@@ -1639,8 +1692,12 @@ function renderHome(){
   var jumpRow = document.getElementById("planTodayJumpRow");
   if(plan.id === "parasha-semanal"){
     var curIdx = hcalWeekIndexForOffset(plan.days, todayOffset);
-    jumpRow.style.display = (curIdx !== dayIndex) ? "block" : "none";
-    document.getElementById("btnPlanToday").onclick = function(){ setView(curIdx); };
+    var doneSet = {};
+    (state.planProgress[plan.id] || []).forEach(function(i){ doneSet[i] = true; });
+    var earlierIncomplete = false;
+    for(var ei=0; ei<curIdx; ei++){ if(!doneSet[ei]){ earlierIncomplete = true; break; } }
+    jumpRow.style.display = (curIdx !== dayIndex || earlierIncomplete) ? "block" : "none";
+    document.getElementById("btnPlanToday").onclick = function(){ openParashaJumpDialog(curIdx); };
   } else {
     jumpRow.style.display = "none";
   }
