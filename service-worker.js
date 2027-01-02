@@ -1,5 +1,5 @@
-const CACHE = "estudo-biblico-v8";
-const ASSETS = ["./", "./index.html", "./bible-data.json", "./hebrew-data.json", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
+const CACHE = "estudo-biblico-v9";
+const ASSETS = ["./", "./index.html", "./bible-data.json", "./hebrew-data.json", "./strongs-hebrew.json", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }));

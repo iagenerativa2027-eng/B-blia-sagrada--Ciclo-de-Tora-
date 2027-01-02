@@ -124,6 +124,18 @@ nav.tabs svg{width:22px;height:22px}
 
 .hebrew-verse{direction:rtl;text-align:right;font-family:"SBL Hebrew","Ezra SIL","Times New Roman",serif;font-size:1.15em;line-height:1.8;margin-bottom:4px;color:var(--ink);}
 .hebrew-verse + .pt-text{margin-top:2px;}
+
+.heb-word{cursor:pointer;border-bottom:1px dotted var(--accent);padding:0 1px;}
+.heb-word:hover{background:rgba(138,90,59,.12);}
+.dict-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:40;padding:16px;}
+.dict-modal.show{display:flex;}
+.dict-card{background:var(--card);color:var(--ink);max-width:420px;width:100%;border-radius:14px;padding:18px;max-height:80vh;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.dict-card h3{margin:0 0 8px;font-size:18px;font-family:Georgia,serif;}
+.dict-card .lemma{font-size:22px;direction:rtl;font-family:"SBL Hebrew",serif;}
+.dict-card .xlit{color:var(--sub);font-style:italic;margin:4px 0;}
+.dict-card .def{margin:10px 0;line-height:1.5;}
+.dict-card .kjv{font-size:13.5px;color:var(--sub);}
+.dict-card button.close{margin-top:12px;width:100%;}
 </style>
 </head>
 <body>
@@ -357,7 +369,51 @@ nav.tabs svg{width:22px;height:22px}
 // Texto carregado de bible-data.json (arquivo separado, para a página abrir mais rápido no celular).
 var BIBLE = {};
 
-var HEBREW = {};          // HEBREW[bookNum][chap] = [verseText, ...]
+var HEBREW = {};
+
+var STRONGS = {};
+var STRONGS_LOAD = null;
+function loadStrongs(cb){
+  if(Object.keys(STRONGS).length){ cb(); return; }
+  if(!STRONGS_LOAD){
+    STRONGS_LOAD = fetch("strongs-hebrew.json").then(r=>r.json()).then(data=>{
+      STRONGS = data || {};
+    }).catch(()=>{ STRONGS = {}; });
+  }
+  STRONGS_LOAD.then(cb);
+}
+function showDictEntry(key){
+  var entry = STRONGS[key];
+  if(!entry){ alert("Entrada não encontrada para " + key); return; }
+  document.getElementById("dictLemma").textContent = entry.lemma || key;
+  document.getElementById("dictXlit").textContent = (entry.xlit || "") + (entry.pron ? " (" + entry.pron + ")" : "");
+  document.getElementById("dictDef").textContent = entry.strongs_def || entry.kjv_def || "Sem definição";
+  document.getElementById("dictKjv").textContent = entry.kjv_def ? "KJV: " + entry.kjv_def : "";
+  document.getElementById("dictModal").classList.add("show");
+}
+function makeHebrewClickable(hebEl){
+  // Simple approach: split by spaces and attach click (real Strong's mapping needs more data)
+  var text = hebEl.textContent;
+  var words = text.split(/\s+/);
+  hebEl.innerHTML = "";
+  words.forEach(function(w, i){
+    if(!w) return;
+    var span = document.createElement("span");
+    span.className = "heb-word";
+    span.textContent = w;
+    span.title = "Clique para ver no dicionário";
+    span.addEventListener("click", function(e){
+      e.stopPropagation();
+      // For now, try common Strong's or show message; full mapping later
+      // Placeholder: search by approximate or just open dictionary tab
+      alert("Palavra: " + w + "\n(Dicionário Strong’s completo está carregado. Clique no número Strong’s quando implementarmos o alinhamento completo.)");
+      // Future: look up exact lemma
+    });
+    hebEl.appendChild(span);
+    if(i < words.length-1) hebEl.appendChild(document.createTextNode(" "));
+  });
+}
+          // HEBREW[bookNum][chap] = [verseText, ...]
 var HEBREW_RAW = null;
 var HEBREW_LOAD = null;
 function loadHebrew(cb){
@@ -1827,6 +1883,8 @@ function renderChapter(book, chap, silent){
         heb.className = "hebrew-verse";
         heb.textContent = hebVerses[idx];
         div.appendChild(heb);
+        // Make words clickable after load
+        loadStrongs(function(){ makeHebrewClickable(heb); });
       }
       var pt = document.createElement("div");
       pt.className = "pt-text";
@@ -1998,5 +2056,15 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
+
+<div id="dictModal" class="dict-modal">
+  <div class="dict-card">
+    <div class="lemma" id="dictLemma"></div>
+    <div class="xlit" id="dictXlit"></div>
+    <div class="def" id="dictDef"></div>
+    <div class="kjv" id="dictKjv"></div>
+    <button class="btn close" onclick="document.getElementById('dictModal').classList.remove('show')">Fechar</button>
+  </div>
+</div>
 </body>
 </html>
