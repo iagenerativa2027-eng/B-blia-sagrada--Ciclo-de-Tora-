@@ -124,6 +124,9 @@ nav.tabs svg{width:22px;height:22px}
 
 .hebrew-verse{direction:rtl;text-align:right;font-family:"SBL Hebrew","Ezra SIL","Times New Roman",serif;font-size:1.15em;line-height:1.8;margin-bottom:4px;color:var(--ink);}
 .hebrew-verse + .pt-text{margin-top:2px;}
+
+#btnHebrew{min-width:90px;}
+body.show-hebrew #btnHebrew{background:var(--accent);color:#fff;}
 </style>
 </head>
 <body>
@@ -1995,7 +1998,14 @@ ensureBibleRaw(function(){
 
 var HEBREW=null,HEBREW_LOAD=null;
 function loadHebrew(cb){if(HEBREW){cb&&cb();return;}if(!HEBREW_LOAD)HEBREW_LOAD=fetch("hebrew-data.json").then(r=>r.json()).then(d=>HEBREW=d||{}).catch(()=>HEBREW={});HEBREW_LOAD.then(()=>cb&&cb());}
-function toggleHebrew(){loadHebrew(()=>{document.body.classList.toggle("show-hebrew");if(typeof renderCurrentChapter==="function")renderCurrentChapter();});}
+function toggleHebrew(){
+  loadHebrew(function(){
+    document.body.classList.toggle("show-hebrew");
+    var btn = document.getElementById("btnHebrew");
+    if(btn) btn.textContent = document.body.classList.contains("show-hebrew") ? "Ocultar Hebraico" : "Hebraico";
+    if(typeof renderCurrentChapter === "function") renderCurrentChapter();
+  });
+}
 </script>
 <script>
 if ("serviceWorker" in navigator) {
@@ -2006,7 +2016,14 @@ if ("serviceWorker" in navigator) {
 
 var HEBREW=null,HEBREW_LOAD=null;
 function loadHebrew(cb){if(HEBREW){cb&&cb();return;}if(!HEBREW_LOAD)HEBREW_LOAD=fetch("hebrew-data.json").then(r=>r.json()).then(d=>HEBREW=d||{}).catch(()=>HEBREW={});HEBREW_LOAD.then(()=>cb&&cb());}
-function toggleHebrew(){loadHebrew(()=>{document.body.classList.toggle("show-hebrew");if(typeof renderCurrentChapter==="function")renderCurrentChapter();});}
+function toggleHebrew(){
+  loadHebrew(function(){
+    document.body.classList.toggle("show-hebrew");
+    var btn = document.getElementById("btnHebrew");
+    if(btn) btn.textContent = document.body.classList.contains("show-hebrew") ? "Ocultar Hebraico" : "Hebraico";
+    if(typeof renderCurrentChapter === "function") renderCurrentChapter();
+  });
+}
 </script>
 </body>
 </html>
