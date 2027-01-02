@@ -1,32 +1,15 @@
-const CACHE = "estudo-biblico-v1";
-const ASSETS = ["./", "./index.html", "./bible-data.json", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
-
-self.addEventListener("install", function(e){
-  e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }));
-  self.skipWaiting();
-});
-
+// Service worker que se desregistra (para limpar o cache travado)
+self.addEventListener("install", function(){ self.skipWaiting(); });
 self.addEventListener("activate", function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
-      return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
-    }).then(function(){ return self.clients.claim(); })
-  );
-});
-
-self.addEventListener("fetch", function(e){
-  if(e.request.method !== "GET") return;
-  e.respondWith(
-    fetch(e.request).then(function(res){
-      if(res && res.ok){
-        var copy = res.clone();
-        caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
-      }
-      return res;
-    }).catch(function(){
-      return caches.match(e.request).then(function(cached){
-        return cached || caches.match("./index.html");
-      });
+      return Promise.all(keys.map(function(k){ return caches.delete(k); }));
+    }).then(function(){
+      return self.registration.unregister();
+    }).then(function(){
+      return self.clients.matchAll();
+    }).then(function(clients){
+      clients.forEach(function(c){ c.navigate(c.url); });
     })
   );
 });
