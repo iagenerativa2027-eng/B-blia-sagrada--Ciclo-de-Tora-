@@ -490,7 +490,7 @@ var STRONGS_LOAD = null;
 function loadStrongs(cb){
   if(Object.keys(STRONGS).length){ cb(); return; }
   if(!STRONGS_LOAD){
-    STRONGS_LOAD = fetch("hebrew-words.json").then(r=>r.json()).then(d=>{window.HEBREW_WORDS=d||{};}).catch(()=>{window.HEBREW_WORDS={};});
+    STRONGS_LOAD = // hebrew-words loaded only on click
   fetch("strongs-hebrew.json").then(r=>r.json()).then(data=>{
       STRONGS = data || {};
     }).catch(()=>{ STRONGS = {}; });
@@ -2063,7 +2063,15 @@ function renderChapter(book, chap, silent){
           span.dataset.strong = wd.s || "";
           span.addEventListener("click", function(e){
             e.stopPropagation();
-            if(wd.s) loadStrongs(function(){ loadStrongsPt(function(){ showDictEntry(wd.s); }); });
+            if(wd.s){
+  if(!window.HEBREW_WORDS || Object.keys(window.HEBREW_WORDS).length === 0){
+    fetch("hebrew-words.json").then(r=>r.json()).then(d=>{window.HEBREW_WORDS=d||{};}).catch(()=>{window.HEBREW_WORDS={};}).then(function(){
+      loadStrongs(function(){ loadStrongsPt(function(){ showDictEntry(wd.s); }); });
+    });
+  } else {
+    loadStrongs(function(){ loadStrongsPt(function(){ showDictEntry(wd.s); }); });
+  }
+}
           });
           heb.appendChild(span);
           if(i < wordData.length-1) heb.appendChild(document.createTextNode(" "));
