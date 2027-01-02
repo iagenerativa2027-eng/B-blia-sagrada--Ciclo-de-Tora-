@@ -1,15 +1,9 @@
-// Service worker que se desregistra (para limpar o cache travado)
-self.addEventListener("install", function(){ self.skipWaiting(); });
-self.addEventListener("activate", function(e){
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => {
   e.waitUntil(
-    caches.keys().then(function(keys){
-      return Promise.all(keys.map(function(k){ return caches.delete(k); }));
-    }).then(function(){
-      return self.registration.unregister();
-    }).then(function(){
-      return self.clients.matchAll();
-    }).then(function(clients){
-      clients.forEach(function(c){ c.navigate(c.url); });
-    })
+    caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll())
+      .then(clients => clients.forEach(c => c.navigate(c.url)))
   );
 });
