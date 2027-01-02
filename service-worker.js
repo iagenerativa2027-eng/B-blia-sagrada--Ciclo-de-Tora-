@@ -1,5 +1,5 @@
-const CACHE = "estudo-biblico-v4";
-const ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
+const CACHE = "estudo-biblico-v5";
+const ASSETS = ["./", "./index.html", "./bible-data.json", "./manifest.json", "./icon-192.png", "./icon-512.png", "./icon-512-maskable.png"];
 
 self.addEventListener("install", function(e){
   e.waitUntil(caches.open(CACHE).then(function(c){ return c.addAll(ASSETS); }));
@@ -10,13 +10,23 @@ self.addEventListener("activate", function(e){
   e.waitUntil(
     caches.keys().then(function(keys){
       return Promise.all(keys.filter(function(k){ return k !== CACHE; }).map(function(k){ return caches.delete(k); }));
-    })
+    }).then(function(){ return self.clients.claim(); })
   );
-  self.clients.claim();
 });
 
 self.addEventListener("fetch", function(e){
+  if(e.request.method !== "GET") return;
   e.respondWith(
-    caches.match(e.request).then(function(cached){ return cached || fetch(e.request); })
+    fetch(e.request).then(function(res){
+      if(res && res.ok){
+        var copy = res.clone();
+        caches.open(CACHE).then(function(c){ c.put(e.request, copy); });
+      }
+      return res;
+    }).catch(function(){
+      return caches.match(e.request).then(function(cached){
+        return cached || caches.match("./index.html");
+      });
+    })
   );
 });
