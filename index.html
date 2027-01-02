@@ -518,20 +518,28 @@ function makeHebrewClickable(hebEl){
     span.addEventListener("click", function(e){
       e.stopPropagation();
       loadStrongs(function(){
-        var clean = w.replace(/[\u0591-\u05C7\u05BE\u05C0\u05C3]/g, "").trim();
+        var clean = w.replace(/[\u0591-\u05C7\u05BE\u05C0\u05C3\u05F3\u05F4]/g, "").trim();
         var candidates = [clean];
-        // Strip common prefixes (and, the, in, to, from, as, etc.)
-        var prefixes = ["ו", "ה", "ב", "ל", "מ", "כ", "ש", "וא", "וה", "וב", "ול", "ומ"];
+        // Common prefixes (single and combinations)
+        var prefixes = ["ו", "ה", "ב", "ל", "מ", "כ", "ש", "וא", "וה", "וב", "ול", "ומ", "וכ", "וש", "הא", "הה", "מה", "מל", "מב"];
         for(var p of prefixes){
           if(clean.startsWith(p) && clean.length > p.length + 1){
             candidates.push(clean.slice(p.length));
           }
         }
+        // Also try removing trailing letters that are often suffixes
+        if(clean.length > 3){
+          candidates.push(clean.slice(0, -1));
+          candidates.push(clean.slice(0, -2));
+        }
         var found = null;
         for(var cand of candidates){
+          if(cand.length < 2) continue;
           for(var key in STRONGS){
             var entry = STRONGS[key];
-            if(entry.lemma && entry.lemma.replace(/[\u0591-\u05C7]/g, "") === cand){
+            if(!entry.lemma) continue;
+            var lemmaClean = entry.lemma.replace(/[\u0591-\u05C7]/g, "");
+            if(lemmaClean === cand || lemmaClean.startsWith(cand) || cand.startsWith(lemmaClean)){
               found = key;
               break;
             }
