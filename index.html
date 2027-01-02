@@ -2116,7 +2116,41 @@ function updateNextBtn(){
   var inBible = document.getElementById("view-bible") && document.getElementById("view-bible").classList.contains("active");
   btn.classList.toggle("show", !!inBible);
 }
-setInterval(updateNextBtn,500);</script>
+setInterval(updateNextBtn,500);
+function addMarkReadButton(){
+  var host = document.getElementById("readerBody");
+  if(!host) return;
+  var existing = document.getElementById("chapterMarkBtn");
+  if(existing) existing.remove();
+  var btn = document.createElement("button");
+  btn.id = "chapterMarkBtn";
+  btn.className = "btn";
+  btn.style.cssText = "width:100%;margin-top:16px;background:var(--accent);";
+  btn.textContent = "Marcar como lido e ir para o próximo";
+  btn.onclick = function(){
+    var bookSel = document.getElementById("bookSelect");
+    var chapSel = document.getElementById("chapSelect");
+    if(!bookSel || !chapSel) return;
+    var book = bookSel.value;
+    var chap = parseInt(chapSel.value,10) || 1;
+    if(typeof markChapterRead === "function") markChapterRead(book, chap);
+    btn.textContent = "Marcado! Indo para o próximo...";
+    btn.style.background = "#5a3d28";
+    setTimeout(function(){
+      var max = chapSel.options.length;
+      if(chap < max){
+        selectBook(book, chap + 1);
+      } else {
+        var books = bookSel.options;
+        var idx = bookSel.selectedIndex;
+        if(idx < books.length - 1) selectBook(books[idx+1].value, 1);
+      }
+      window.scrollTo(0,0);
+    }, 400);
+  };
+  host.appendChild(btn);
+}
+setInterval(function(){ if(document.getElementById("readerBody") && !document.getElementById("chapterMarkBtn")) addMarkReadButton(); }, 800);</script>
 
 <div id="dictModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;align-items:flex-end;justify-content:center;">
   <div style="background:#fff;width:100%;max-width:460px;border-radius:16px 16px 0 0;padding:16px;">
