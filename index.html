@@ -404,10 +404,29 @@ function makeHebrewClickable(hebEl){
     span.title = "Clique para ver no dicionário";
     span.addEventListener("click", function(e){
       e.stopPropagation();
-      // For now, try common Strong's or show message; full mapping later
-      // Placeholder: search by approximate or just open dictionary tab
-      alert("Palavra: " + w + "\n(Dicionário Strong’s completo está carregado. Clique no número Strong’s quando implementarmos o alinhamento completo.)");
-      // Future: look up exact lemma
+      loadStrongs(function(){
+        // Strip nikkud/punctuation for rough matching
+        var clean = w.replace(/[\u0591-\u05C7\u05BE\u05C0\u05C3]/g, "").trim();
+        var found = null;
+        // Try exact lemma match first
+        for(var key in STRONGS){
+          var entry = STRONGS[key];
+          if(entry.lemma && entry.lemma.replace(/[\u0591-\u05C7]/g, "") === clean){
+            found = key;
+            break;
+          }
+        }
+        if(found){
+          showDictEntry(found);
+        } else {
+          // Fallback: show the word and a message
+          document.getElementById("dictLemma").textContent = w;
+          document.getElementById("dictXlit").textContent = "Busca aproximada";
+          document.getElementById("dictDef").textContent = "Não encontrei uma correspondência exata no Strong’s para esta forma. O dicionário está carregado — em breve o alinhamento palavra-por-palavra mostrará a definição correta.";
+          document.getElementById("dictKjv").textContent = "";
+          document.getElementById("dictModal").classList.add("show");
+        }
+      });
     });
     hebEl.appendChild(span);
     if(i < words.length-1) hebEl.appendChild(document.createTextNode(" "));
