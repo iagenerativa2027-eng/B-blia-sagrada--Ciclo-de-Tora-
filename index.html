@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Estudo Bíblico</title>
-<meta name="description" content="App de estudo bíblico: os 66 livros completos, planos de leitura, grifos, anotações, dicionário, calendário judaico com festas, e o Ciclo da Torá semanal fiel ao calendário das sinagogas (parashiyot combinadas, Haftará, aliot diárias e comentário de Rashi).">
+<meta name="description" content="App de estudo bíblico: os 66 livros completos, grifos, anotações, dicionário, calendário judaico com festas, e o Ciclo da Torá semanal fiel ao calendário das sinagogas (parashiyot combinadas, Haftará, aliot diárias e comentário de Rashi).">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#8A5A3B">
 <meta name="mobile-web-app-capable" content="yes">
@@ -50,8 +50,6 @@ button{font:inherit}
 .btn.ghost{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
 .btn:focus-visible{outline:3px solid #000;outline-offset:2px}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.plan-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
-.plan-row:last-child{border-bottom:0}
 .check{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;background:var(--card)}
 .check.done{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:900}
 .progress{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin:8px 0}
@@ -154,11 +152,11 @@ nav.tabs svg{width:22px;height:22px}
     <div class="card">
       <h2>SEU PLANO</h2>
       <div id="homeNoPlan">
-        <p class="muted">Você ainda não escolheu um plano de leitura.</p>
-        <button class="btn" data-go="plans">Escolher um plano</button>
+        <p class="muted">Acompanhe a parashá desta semana, com Torá, Haftará, Brit Hadashá e as aliot.</p>
+        <button class="btn" id="btnStartTorahPlan">Começar o Ciclo da Torá</button>
       </div>
       <div id="homeWithPlan" style="display:none">
-        <div class="row"><strong id="planName"></strong><button class="btn ghost" data-go="plans" style="min-height:34px;padding:0 12px;font-size:12.5px">Trocar plano</button></div>
+        <div class="row"><strong id="planName"></strong></div>
         <div class="row"><span class="muted" id="planDayLabel"></span></div>
         <div class="progress"><span id="planProgressBar" style="width:0%"></span></div>
         <div class="row" id="planNavRow" style="margin-top:8px">
@@ -175,8 +173,7 @@ nav.tabs svg{width:22px;height:22px}
           <div id="aliyotButtons"></div>
         </div>
         <div class="row">
-          <button class="btn" id="btnOpenToday">Ler agora</button>
-          <button class="btn ghost" id="btnMarkDone">Marcar como lido</button>
+          <button class="btn ghost" id="btnMarkDone" style="width:100%">Marcar como lido</button>
         </div>
         <p id="openNotice" class="muted" style="display:none;margin:10px 0 0">Não foi possível carregar o texto agora. Verifique sua conexão e tente novamente.</p>
       </div>
@@ -202,14 +199,6 @@ nav.tabs svg{width:22px;height:22px}
       <h2>SOBRE ESTE PROTÓTIPO</h2>
       <p class="muted">Esta é uma versão de teste, só para você validar a ideia. Os 66 livros do Antigo e Novo Testamento estão completos. Tudo fica salvo apenas neste navegador.</p>
       <p class="muted" style="margin-top:8px;font-size:12px">Texto bíblico: Bíblia Livre (BLIVRE), © Diego Santos, Mario Sérgio e Marco Teles — Creative Commons Atribuição 4.0 Brasil (CC BY 4.0 BR), baseada na tradução de 1819 de João Ferreira de Almeida.</p>
-    </div>
-  </section>
-
-  <!-- PLANOS -->
-  <section class="view" id="view-plans">
-    <div class="card">
-      <h2>PLANOS DE LEITURA</h2>
-      <div id="planList"></div>
     </div>
   </section>
 
@@ -427,28 +416,6 @@ var BOOK_CHAPTERS = [
   ["Tiago",5],["1 Pedro",5],["2 Pedro",3],["1 João",5],["2 João",1],
   ["3 João",1],["Judas",1],["Apocalipse",22]
 ];
-
-function buildBibleInOneYear(){
-  var units = [];
-  BOOK_CHAPTERS.forEach(function(b){
-    for(var c=1;c<=b[1];c++) units.push({book:b[0], chap:c});
-  });
-  var totalDays = 365, n = units.length, days = [];
-  for(var d=0; d<totalDays; d++){
-    var start = Math.floor(d*n/totalDays);
-    var end = Math.floor((d+1)*n/totalDays) - 1;
-    if(end < start) end = start;
-    var first = units[start], last = units[end];
-    var ref;
-    if(first.book === last.book){
-      ref = first.chap===last.chap ? (first.book+" "+first.chap) : (first.book+" "+first.chap+"–"+last.chap);
-    } else {
-      ref = first.book+" "+first.chap+" – "+last.book+" "+last.chap;
-    }
-    days.push({ label:"Dia "+(d+1), ref:ref, text:"Leitura de hoje: "+ref+".", openBook:first.book, openChap:first.chap });
-  }
-  return days;
-}
 
 var PARASHOT = [
   {name:"Bereshit", desc:"A criação do mundo e do ser humano.",
@@ -700,71 +667,8 @@ function hcalWeekIndexForOffset(days, todayOffset){
   return idx;
 }
 
-function themeDays(items){
-  return items.map(function(it, i){
-    return { label:"Dia "+(i+1), ref:it.ref, text:it.ref+" — "+it.text, reflect:it.reflect, openBook:it.book, openChap:it.chap };
-  });
-}
-
 var PLANS = [
-  { id:"biblia-1-ano", name:"Bíblia em 1 ano", days: buildBibleInOneYear() },
-  { id:"parasha-semanal", name:"Ciclo da Torá — Parashá Semanal", days: parashaDays(PARASHOT) },
-  { id:"tema-alegria", name:"Alegria", days: themeDays([
-    {ref:"Salmos 16:11", book:"Salmos", chap:16, text:"Na presença de Deus há fartura de alegria.", reflect:"Onde eu busco alegria hoje: nas circunstâncias ou na presença de Deus?"},
-    {ref:"Filipenses 4:4", book:"Filipenses", chap:4, text:"Regozijar-se no Senhor sempre, não só quando tudo vai bem.", reflect:"Consigo me alegrar mesmo num dia difícil? O que isso exigiria de mim?"},
-    {ref:"João 15:11", book:"João", chap:15, text:"Jesus quer que o seu gozo seja completo em nós.", reflect:"O que tem roubado minha alegria ultimamente?"},
-    {ref:"Tiago 1:2", book:"Tiago", chap:1, text:"Alegria mesmo em meio a provações.", reflect:"Consigo enxergar algum propósito numa dificuldade atual?"},
-    {ref:"Provérbios 17:22", book:"Provérbios", chap:17, text:"O coração alegre é remédio para o corpo.", reflect:"O que hoje alimenta meu coração: alegria ou desânimo?"}
-  ])},
-  { id:"tema-perdao", name:"Perdão", days: themeDays([
-    {ref:"Mateus 6:14-15", book:"Mateus", chap:6, text:"Perdoar como condição para sermos perdoados.", reflect:"Existe alguém que eu ainda não perdoei de verdade?"},
-    {ref:"Efésios 4:32", book:"Efésios", chap:4, text:"Perdoar uns aos outros como Deus nos perdoou.", reflect:"Como Deus me perdoou, e isso muda como eu devo perdoar?"},
-    {ref:"Colossenses 3:13", book:"Colossenses", chap:3, text:"Suportar e perdoar quando há queixa contra alguém.", reflect:"O que me impede de deixar essa queixa ir embora?"},
-    {ref:"Salmos 103:12", book:"Salmos", chap:103, text:"Deus afasta de nós as nossas transgressões.", reflect:"Eu trato meus próprios erros com a mesma graça que peço para mim?"},
-    {ref:"1 João 1:9", book:"1 João", chap:1, text:"Confessar para ser purificado.", reflect:"Há algo que eu venho evitando confessar, a Deus ou a alguém?"}
-  ])},
-  { id:"tema-saude-emocional", name:"Saúde emocional", days: themeDays([
-    {ref:"Salmos 34:18", book:"Salmos", chap:34, text:"Deus perto de quem tem o coração quebrantado.", reflect:"Em que área do meu coração eu preciso sentir Deus mais perto hoje?"},
-    {ref:"Mateus 11:28", book:"Mateus", chap:11, text:"Convite para quem está cansado e sobrecarregado.", reflect:"O que está me cansando mais nesta fase da vida?"},
-    {ref:"Salmos 42:11", book:"Salmos", chap:42, text:"Falar com a própria alma em vez de só sentir o que ela sente.", reflect:"O que eu diria para mim mesmo se fosse um amigo me aconselhando?"},
-    {ref:"Filipenses 4:6-7", book:"Filipenses", chap:4, text:"Trocar ansiedade por oração e receber paz.", reflect:"O que estou carregando sozinho que poderia entregar pela oração?"},
-    {ref:"Provérbios 17:22", book:"Provérbios", chap:17, text:"Coração alegre como remédio.", reflect:"O que tem sido remédio de verdade para o meu coração ultimamente?"}
-  ])},
-  { id:"tema-fidelidade", name:"Fidelidade", days: themeDays([
-    {ref:"Lamentações 3:22-23", book:"Lamentações", chap:3, text:"Misericórdias novas a cada manhã.", reflect:"Em que área da minha vida eu preciso de um recomeço hoje?"},
-    {ref:"1 Coríntios 1:9", book:"1 Coríntios", chap:1, text:"Deus é fiel ao chamado que fez.", reflect:"Eu confio que Deus termina o que começou em mim?"},
-    {ref:"2 Timóteo 2:13", book:"2 Timóteo", chap:2, text:"A fidelidade de Deus não depende da minha.", reflect:"Isso muda como eu me vejo nos meus próprios erros?"},
-    {ref:"Provérbios 3:3", book:"Provérbios", chap:3, text:"Guardar a fidelidade como algo escrito no coração.", reflect:"Sou uma pessoa de palavra, que cumpre o que promete?"},
-    {ref:"Salmos 36:5", book:"Salmos", chap:36, text:"A fidelidade de Deus chega até as nuvens.", reflect:"Onde na minha vida já vi a fidelidade de Deus até hoje?"}
-  ])},
-  { id:"tema-confianca", name:"Confiança", days: themeDays([
-    {ref:"Provérbios 3:5-6", book:"Provérbios", chap:3, text:"Confiar no Senhor e não só no próprio entendimento.", reflect:"Onde estou tentando resolver tudo sozinho, sem entregar a Deus?"},
-    {ref:"Isaías 26:3", book:"Isaías", chap:26, text:"Paz para quem mantém a mente firme em Deus.", reflect:"No que minha mente tem ficado presa ultimamente?"},
-    {ref:"Jeremias 17:7", book:"Jeremias", chap:17, text:"Bendito quem confia no Senhor.", reflect:"O que eu preciso soltar das minhas mãos esta semana?"},
-    {ref:"Salmos 56:3", book:"Salmos", chap:56, text:"Escolher confiar justamente no momento do medo.", reflect:"Qual medo específico eu quero entregar hoje?"},
-    {ref:"Salmos 9:10", book:"Salmos", chap:9, text:"Quem conhece o nome de Deus não é abandonado.", reflect:"O que me ajuda a lembrar que não estou sozinho?"}
-  ])},
-  { id:"tema-caridade", name:"Caridade", days: themeDays([
-    {ref:"1 Coríntios 13:4-7", book:"1 Coríntios", chap:13, text:"A descrição completa do amor que serve.", reflect:"Qual característica desse amor é mais difícil para mim viver?"},
-    {ref:"1 João 4:7", book:"1 João", chap:4, text:"Amar porque o amor vem de Deus.", reflect:"Quem precisa receber de mim um gesto concreto de amor hoje?"},
-    {ref:"Gálatas 5:13", book:"Gálatas", chap:5, text:"Usar a liberdade para servir, não só para si mesmo.", reflect:"Em que eu tenho usado minha liberdade só para mim?"},
-    {ref:"Provérbios 19:17", book:"Provérbios", chap:19, text:"Cuidar do pobre como emprestar ao próprio Senhor.", reflect:"Como posso ser generoso essa semana, com tempo ou recursos?"},
-    {ref:"Mateus 25:40", book:"Mateus", chap:25, text:"O que fazemos ao mais pequeno, fazemos a Jesus.", reflect:"Quem ao meu redor costuma passar despercebido?"}
-  ])},
-  { id:"tema-humildade", name:"Humildade", days: themeDays([
-    {ref:"Tiago 4:10", book:"Tiago", chap:4, text:"Humilhar-se diante de Deus para ser exaltado por Ele.", reflect:"Onde eu tenho tentado me exaltar pelas minhas próprias forças?"},
-    {ref:"Filipenses 2:3", book:"Filipenses", chap:2, text:"Considerar os outros superiores a si mesmo.", reflect:"Com quem eu tenho competido em vez de servir?"},
-    {ref:"Provérbios 22:4", book:"Provérbios", chap:22, text:"Humildade e temor do Senhor trazem riqueza de vida.", reflect:"O que eu ganharia se soltasse um pouco do meu orgulho hoje?"},
-    {ref:"Miquéias 6:8", book:"Miquéias", chap:6, text:"Praticar a justiça, amar a benignidade, andar humildemente.", reflect:"Qual dessas três eu mais preciso praticar agora?"},
-    {ref:"1 Pedro 5:6", book:"1 Pedro", chap:5, text:"Humilhar-se debaixo da mão de Deus, no tempo certo.", reflect:"Tenho pressa de resolver algo que talvez seja hora de esperar?"}
-  ])},
-  { id:"tema-carater", name:"Correção de caráter", days: themeDays([
-    {ref:"Salmos 139:23-24", book:"Salmos", chap:139, text:"Pedir a Deus que examine o próprio coração.", reflect:"Se Deus sondasse meu coração hoje, o que ele mostraria primeiro?"},
-    {ref:"2 Coríntios 13:5", book:"2 Coríntios", chap:13, text:"Examinar-se a si mesmo.", reflect:"Há alguma área da minha vida que eu evito examinar?"},
-    {ref:"Provérbios 27:17", book:"Provérbios", chap:27, text:"Uma pessoa afia a outra, como o ferro.", reflect:"Quem tem me ajudado a crescer, mesmo quando dói ouvir?"},
-    {ref:"Hebreus 12:11", book:"Hebreus", chap:12, text:"A correção dói no momento, mas depois gera bons frutos.", reflect:"Que correção recente, por mais difícil, já trouxe fruto na minha vida?"},
-    {ref:"Gálatas 6:1", book:"Gálatas", chap:6, text:"Encaminhar o outro com mansidão, cuidando de si mesmo também.", reflect:"Como eu reajo quando alguém aponta um erro meu?"}
-  ])}
+  { id:"parasha-semanal", name:"Ciclo da Torá — Parashá Semanal", days: parashaDays(PARASHOT) }
 ];
 
 // ---------- Armazenamento local ----------
@@ -784,6 +688,15 @@ function loadStore(){
     d.themeMode = d.themeMode || "auto";
     d.verseFontSize = d.verseFontSize || 17;
     d.reminder = d.reminder || { enabled:false, time:"08:00", lastFired:null };
+    d.planView = d.planView || {};
+    // Planos antigos deixaram de existir: mantém só o progresso do Ciclo da Torá.
+    var torahProgress = d.planProgress["parasha-semanal"];
+    var torahView = d.planView["parasha-semanal"];
+    d.planProgress = {};
+    if(torahProgress) d.planProgress["parasha-semanal"] = torahProgress;
+    d.planView = {};
+    if(typeof torahView === "number") d.planView["parasha-semanal"] = torahView;
+    if(d.plan && d.plan !== "parasha-semanal") d.plan = "parasha-semanal";
     return d;
   }catch(e){
     return {
@@ -794,6 +707,7 @@ function loadStore(){
   }
 }
 var state = loadStore();
+save();
 function save(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){ /* sem storage disponível: segue só na memória */ }
 }
@@ -1023,16 +937,47 @@ function renderStats(){
 }
 
 // ---------- Versículo do dia ----------
-var VERSE_POOL = [];
-PLANS.forEach(function(p){
-  if(p.id.indexOf("tema-") !== 0) return;
-  p.days.forEach(function(d){
-    var m = /:(\d+)(?:-\d+)?\s*$/.exec(d.ref||"");
-    var sep = d.text.indexOf(" — ");
-    var fb = sep > -1 ? d.text.slice(sep+3) : d.text;
-    VERSE_POOL.push({ ref:d.ref, book:d.openBook, chap:d.openChap, verse: m ? parseInt(m[1],10) : 1, fallback:fb });
-  });
-});
+var VERSE_POOL = [
+  {ref:"Salmos 16:11", book:"Salmos", chap:16, verse:11, fallback:"Na presença de Deus há fartura de alegria."},
+  {ref:"Filipenses 4:4", book:"Filipenses", chap:4, verse:4, fallback:"Regozijar-se no Senhor sempre, não só quando tudo vai bem."},
+  {ref:"João 15:11", book:"João", chap:15, verse:11, fallback:"Jesus quer que o seu gozo seja completo em nós."},
+  {ref:"Tiago 1:2", book:"Tiago", chap:1, verse:2, fallback:"Alegria mesmo em meio a provações."},
+  {ref:"Provérbios 17:22", book:"Provérbios", chap:17, verse:22, fallback:"O coração alegre é remédio para o corpo."},
+  {ref:"Mateus 6:14-15", book:"Mateus", chap:6, verse:14, fallback:"Perdoar como condição para sermos perdoados."},
+  {ref:"Efésios 4:32", book:"Efésios", chap:4, verse:32, fallback:"Perdoar uns aos outros como Deus nos perdoou."},
+  {ref:"Colossenses 3:13", book:"Colossenses", chap:3, verse:13, fallback:"Suportar e perdoar quando há queixa contra alguém."},
+  {ref:"Salmos 103:12", book:"Salmos", chap:103, verse:12, fallback:"Deus afasta de nós as nossas transgressões."},
+  {ref:"1 João 1:9", book:"1 João", chap:1, verse:9, fallback:"Confessar para ser purificado."},
+  {ref:"Salmos 34:18", book:"Salmos", chap:34, verse:18, fallback:"Deus perto de quem tem o coração quebrantado."},
+  {ref:"Mateus 11:28", book:"Mateus", chap:11, verse:28, fallback:"Convite para quem está cansado e sobrecarregado."},
+  {ref:"Salmos 42:11", book:"Salmos", chap:42, verse:11, fallback:"Falar com a própria alma em vez de só sentir o que ela sente."},
+  {ref:"Filipenses 4:6-7", book:"Filipenses", chap:4, verse:6, fallback:"Trocar ansiedade por oração e receber paz."},
+  {ref:"Lamentações 3:22-23", book:"Lamentações", chap:3, verse:22, fallback:"Misericórdias novas a cada manhã."},
+  {ref:"1 Coríntios 1:9", book:"1 Coríntios", chap:1, verse:9, fallback:"Deus é fiel ao chamado que fez."},
+  {ref:"2 Timóteo 2:13", book:"2 Timóteo", chap:2, verse:13, fallback:"A fidelidade de Deus não depende da minha."},
+  {ref:"Provérbios 3:3", book:"Provérbios", chap:3, verse:3, fallback:"Guardar a fidelidade como algo escrito no coração."},
+  {ref:"Salmos 36:5", book:"Salmos", chap:36, verse:5, fallback:"A fidelidade de Deus chega até as nuvens."},
+  {ref:"Provérbios 3:5-6", book:"Provérbios", chap:3, verse:5, fallback:"Confiar no Senhor e não só no próprio entendimento."},
+  {ref:"Isaías 26:3", book:"Isaías", chap:26, verse:3, fallback:"Paz para quem mantém a mente firme em Deus."},
+  {ref:"Jeremias 17:7", book:"Jeremias", chap:17, verse:7, fallback:"Bendito quem confia no Senhor."},
+  {ref:"Salmos 56:3", book:"Salmos", chap:56, verse:3, fallback:"Escolher confiar justamente no momento do medo."},
+  {ref:"Salmos 9:10", book:"Salmos", chap:9, verse:10, fallback:"Quem conhece o nome de Deus não é abandonado."},
+  {ref:"1 Coríntios 13:4-7", book:"1 Coríntios", chap:13, verse:4, fallback:"A descrição completa do amor que serve."},
+  {ref:"1 João 4:7", book:"1 João", chap:4, verse:7, fallback:"Amar porque o amor vem de Deus."},
+  {ref:"Gálatas 5:13", book:"Gálatas", chap:5, verse:13, fallback:"Usar a liberdade para servir, não só para si mesmo."},
+  {ref:"Provérbios 19:17", book:"Provérbios", chap:19, verse:17, fallback:"Cuidar do pobre como emprestar ao próprio Senhor."},
+  {ref:"Mateus 25:40", book:"Mateus", chap:25, verse:40, fallback:"O que fazemos ao mais pequeno, fazemos a Jesus."},
+  {ref:"Tiago 4:10", book:"Tiago", chap:4, verse:10, fallback:"Humilhar-se diante de Deus para ser exaltado por Ele."},
+  {ref:"Filipenses 2:3", book:"Filipenses", chap:2, verse:3, fallback:"Considerar os outros superiores a si mesmo."},
+  {ref:"Provérbios 22:4", book:"Provérbios", chap:22, verse:4, fallback:"Humildade e temor do Senhor trazem riqueza de vida."},
+  {ref:"Miquéias 6:8", book:"Miquéias", chap:6, verse:8, fallback:"Praticar a justiça, amar a benignidade, andar humildemente."},
+  {ref:"1 Pedro 5:6", book:"1 Pedro", chap:5, verse:6, fallback:"Humilhar-se debaixo da mão de Deus, no tempo certo."},
+  {ref:"Salmos 139:23-24", book:"Salmos", chap:139, verse:23, fallback:"Pedir a Deus que examine o próprio coração."},
+  {ref:"2 Coríntios 13:5", book:"2 Coríntios", chap:13, verse:5, fallback:"Examinar-se a si mesmo."},
+  {ref:"Provérbios 27:17", book:"Provérbios", chap:27, verse:17, fallback:"Uma pessoa afia a outra, como o ferro."},
+  {ref:"Hebreus 12:11", book:"Hebreus", chap:12, verse:11, fallback:"A correção dói no momento, mas depois gera bons frutos."},
+  {ref:"Gálatas 6:1", book:"Gálatas", chap:6, verse:1, fallback:"Encaminhar o outro com mansidão, cuidando de si mesmo também."}
+];
 function dayOfYear(){
   var now = new Date();
   var start = new Date(now.getFullYear(),0,0);
@@ -1366,10 +1311,9 @@ function checkReminder(){
 setInterval(checkReminder, 20000);
 
 // ---------- Navegação ----------
-var views = ["home","plans","bible","notes","dictionary","calendar"];
+var views = ["home","bible","notes","dictionary","calendar"];
 var VIEW_TITLES = {
   home: "Estudo Bíblico",
-  plans: "Planos de leitura",
   bible: "Bíblia",
   notes: "Anotações",
   dictionary: "Dicionário",
@@ -1403,29 +1347,15 @@ document.querySelectorAll("[data-go]").forEach(function(el){
 });
 document.getElementById("backBtn").addEventListener("click", function(){ go("home"); });
 
-// ---------- Planos ----------
-function renderPlanList(){
-  var host = document.getElementById("planList");
-  host.innerHTML = "";
-  PLANS.forEach(function(p){
-    var row = document.createElement("div");
-    row.className = "plan-row";
-    var active = state.plan === p.id;
-    row.innerHTML = '<div style="flex:1"><strong>'+p.name+'</strong><div class="muted">'+p.days.length+' dia(s)</div></div>';
-    var btn = document.createElement("button");
-    btn.className = "btn" + (active ? "" : " ghost");
-    btn.textContent = active ? "Selecionado" : "Usar este";
-    btn.addEventListener("click", function(){
-      state.plan = p.id; save(); renderPlanList();
-      try{ renderHome(); }catch(err){}
-      go("home");
-    });
-    row.appendChild(btn);
-    host.appendChild(row);
-  });
+function currentPlan(){
+  if(state.plan !== "parasha-semanal") return null;
+  return PLANS.find(function(p){ return p.id === "parasha-semanal"; }) || null;
 }
-
-function currentPlan(){ return PLANS.find(function(p){ return p.id === state.plan; }); }
+document.getElementById("btnStartTorahPlan").addEventListener("click", function(){
+  state.plan = "parasha-semanal";
+  save();
+  renderHome();
+});
 
 // ---------- Motor do calendário hebraico (cálculo matemático, sem depender de internet) ----------
 // Baseado no molad médio e nas 4 postergações tradicionais de Rosh Hashaná. Validado contra
@@ -1673,7 +1603,7 @@ function renderHome(){
   if(typeof state.planView[plan.id] === "number"){
     dayIndex = Math.max(0, Math.min(state.planView[plan.id], total-1));
   } else {
-    dayIndex = (plan.id === "parasha-semanal") ? hcalWeekIndexForOffset(plan.days, todayOffset) : Math.min(done, total-1);
+    dayIndex = hcalWeekIndexForOffset(plan.days, todayOffset);
     state.planView[plan.id] = dayIndex;
   }
   var day = plan.days[dayIndex];
@@ -1682,25 +1612,20 @@ function renderHome(){
     state.planView[plan.id] = Math.max(0, Math.min(i, total-1));
     save(); renderHome();
   }
-  var unit = (plan.id === "parasha-semanal") ? "semana" : "dia";
-  document.getElementById("btnPlanPrev").textContent = "◀ "+(unit==="semana"?"Semana anterior":"Dia anterior");
-  document.getElementById("btnPlanNext").textContent = (unit==="semana"?"Semana seguinte":"Dia seguinte")+" ▶";
+  document.getElementById("btnPlanPrev").textContent = "◀ Semana anterior";
+  document.getElementById("btnPlanNext").textContent = "Semana seguinte ▶";
   document.getElementById("btnPlanPrev").disabled = dayIndex<=0;
   document.getElementById("btnPlanNext").disabled = dayIndex>=total-1;
   document.getElementById("btnPlanPrev").onclick = function(){ setView(dayIndex-1); };
   document.getElementById("btnPlanNext").onclick = function(){ setView(dayIndex+1); };
   var jumpRow = document.getElementById("planTodayJumpRow");
-  if(plan.id === "parasha-semanal"){
-    var curIdx = hcalWeekIndexForOffset(plan.days, todayOffset);
-    var doneSet = {};
-    (state.planProgress[plan.id] || []).forEach(function(i){ doneSet[i] = true; });
-    var earlierIncomplete = false;
-    for(var ei=0; ei<curIdx; ei++){ if(!doneSet[ei]){ earlierIncomplete = true; break; } }
-    jumpRow.style.display = (curIdx !== dayIndex || earlierIncomplete) ? "block" : "none";
-    document.getElementById("btnPlanToday").onclick = function(){ openParashaJumpDialog(curIdx); };
-  } else {
-    jumpRow.style.display = "none";
-  }
+  var curIdx = hcalWeekIndexForOffset(plan.days, todayOffset);
+  var doneSet = {};
+  (state.planProgress[plan.id] || []).forEach(function(i){ doneSet[i] = true; });
+  var earlierIncomplete = false;
+  for(var ei=0; ei<curIdx; ei++){ if(!doneSet[ei]){ earlierIncomplete = true; break; } }
+  jumpRow.style.display = (curIdx !== dayIndex || earlierIncomplete) ? "block" : "none";
+  document.getElementById("btnPlanToday").onclick = function(){ openParashaJumpDialog(curIdx); };
 
   var todayWrap = document.getElementById("planTodayText");
   todayWrap.innerHTML = "";
@@ -1716,15 +1641,6 @@ function renderHome(){
     p1b.textContent = day.readings.map(function(r){ return r.title; }).join(" · ");
     todayWrap.appendChild(p1b);
   }
-  if(day.reflect){
-    var p2 = document.createElement("p");
-    p2.style.margin = "0";
-    p2.style.fontStyle = "italic";
-    p2.style.color = "var(--sub)";
-    p2.textContent = "Para refletir: "+day.reflect;
-    todayWrap.appendChild(p2);
-  }
-
   var btnDone = document.getElementById("btnMarkDone");
   var already = (state.planProgress[plan.id]||[]).indexOf(dayIndex) > -1;
   btnDone.textContent = already ? "Já marcado como lido" : "Marcar como lido";
@@ -1733,7 +1649,6 @@ function renderHome(){
   var notice = document.getElementById("openNotice");
   notice.style.display = "none";
   var readingBtnsHost = document.getElementById("readingButtons");
-  var btnOpenToday = document.getElementById("btnOpenToday");
 
   function openReading(book, chap){
     if(!book){ notice.style.display = "block"; return; }
@@ -1750,7 +1665,6 @@ function renderHome(){
   }
 
   if(day.readings){
-    btnOpenToday.style.display = "none";
     readingBtnsHost.style.display = "block";
     readingBtnsHost.innerHTML = "";
     day.readings.forEach(function(r){
@@ -1773,9 +1687,7 @@ function renderHome(){
       readingBtnsHost.appendChild(b);
     });
   } else {
-    btnOpenToday.style.display = "";
     readingBtnsHost.style.display = "none";
-    btnOpenToday.onclick = function(){ openReading(day.openBook, day.openChap); };
   }
 
   btnDone.onclick = function(){
@@ -2030,7 +1942,6 @@ function renderNotes(){
 applyThemeMode();
 document.documentElement.style.setProperty("--verse-fs", (state.verseFontSize||17)+"px");
 renderReminderUI();
-renderPlanList();
 renderDictionary("");
 selectBook(BOOK_CHAPTERS[0][0], 1, true);
 try{ renderHome(); }catch(err){ /* a tela inicial continua utilizável mesmo se um plano falhar */ }
