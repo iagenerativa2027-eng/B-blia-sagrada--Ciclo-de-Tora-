@@ -1828,7 +1828,7 @@ function renderChapter(book, chap, silent){
       // Hebrew if available
       if(hebVerses && hebVerses[idx]){
         var heb = document.createElement("div");
-        heb.className = "hebrew-verse";
+        heb.className = "hebrew-verse"; heb.dataset.book = String(bookNum||""); heb.dataset.chap = String(chap||""); heb.dataset.verse = String(v[0]||idx+1);
         heb.textContent = hebVerses[idx];
         div.appendChild(heb);
       }
@@ -2000,7 +2000,7 @@ function loadHebrew(cb){if(HEBREW){cb&&cb();return;}if(!HEBREW_LOAD)HEBREW_LOAD=
 function loadStrongs(cb){if(STRONGS){cb&&cb();return;}if(!STRONGS_LOAD)STRONGS_LOAD=fetch("strongs-hebrew.json").then(r=>r.json()).then(d=>STRONGS=d||{}).catch(()=>STRONGS={});STRONGS_LOAD.then(()=>cb&&cb());}
 function loadHebWords(cb){if(HEB_WORDS){cb&&cb();return;}if(!HEB_WORDS_LOAD)HEB_WORDS_LOAD=fetch("hebrew-words.json").then(r=>r.json()).then(d=>HEB_WORDS=d||{}).catch(()=>HEB_WORDS={});HEB_WORDS_LOAD.then(()=>cb&&cb());}
 function toggleHebrew(){loadHebrew(function(){document.body.classList.toggle("show-hebrew");var b=document.getElementById("btnHebrew");if(b)b.textContent=document.body.classList.contains("show-hebrew")?"Ocultar Hebraico":"Hebraico";if(typeof renderChapter==="function")renderChapter();setTimeout(makeWordsClickable,200);});}
-function showDict(word,strong){var m=document.getElementById("dictModal"),t=document.getElementById("dictTitle"),b=document.getElementById("dictBody");t.textContent=word;b.innerHTML="Carregando...";m.style.display="flex";loadStrongs(function(){var k=String(strong||"").replace(/^H/i,"");var e=STRONGS["H"+k]||STRONGS[k];b.innerHTML=e?"<b>"+(e.lemma||"")+"</b> · "+(e.xlit||"")+"<br>"+(e.strongs_def||e.kjv_def||""):"Definição não encontrada.";});}
+function showDict(word,strong){var m=document.getElementById("dictModal"),t=document.getElementById("dictTitle"),b=document.getElementById("dictBody");t.textContent=word;b.innerHTML="Carregando...";m.style.display="flex";loadStrongs(function(){var k=String(strong||"").replace(/^H/i,"");var e=STRONGS["H"+k]||STRONGS[k];b.innerHTML=e?"<b>"+(e.lemma||"")+"</b> · "+(e.xlit||"")+"<br>"+(e.strongs_def||e.kjv_def||""):"Definição não encontrada para esta forma. O dicionário Strong’s será ligado corretamente em breve.";});}
 function makeWordsClickable(){if(!document.body.classList.contains("show-hebrew"))return;loadHebWords(function(){document.querySelectorAll(".hebrew-verse").forEach(function(el){if(el.dataset.done)return;el.dataset.done="1";var bk=el.dataset.book,ch=el.dataset.chap,vs=el.dataset.verse;var ws=(HEB_WORDS[bk]&&HEB_WORDS[bk][ch]&&HEB_WORDS[bk][ch][vs])||[];if(ws.length)el.innerHTML=ws.map(function(w){return '<span class="heb-word" onclick="showDict(this.textContent,\''+(w.s||"")+'\')">'+(w.t||"")+'</span> ';}).join("");});});}
 </script>
 <script>
@@ -2015,7 +2015,7 @@ function loadHebrew(cb){if(HEBREW){cb&&cb();return;}if(!HEBREW_LOAD)HEBREW_LOAD=
 function loadStrongs(cb){if(STRONGS){cb&&cb();return;}if(!STRONGS_LOAD)STRONGS_LOAD=fetch("strongs-hebrew.json").then(r=>r.json()).then(d=>STRONGS=d||{}).catch(()=>STRONGS={});STRONGS_LOAD.then(()=>cb&&cb());}
 function loadHebWords(cb){if(HEB_WORDS){cb&&cb();return;}if(!HEB_WORDS_LOAD)HEB_WORDS_LOAD=fetch("hebrew-words.json").then(r=>r.json()).then(d=>HEB_WORDS=d||{}).catch(()=>HEB_WORDS={});HEB_WORDS_LOAD.then(()=>cb&&cb());}
 function toggleHebrew(){loadHebrew(function(){document.body.classList.toggle("show-hebrew");var b=document.getElementById("btnHebrew");if(b)b.textContent=document.body.classList.contains("show-hebrew")?"Ocultar Hebraico":"Hebraico";if(typeof renderChapter==="function")renderChapter();setTimeout(makeWordsClickable,200);});}
-function showDict(word,strong){var m=document.getElementById("dictModal"),t=document.getElementById("dictTitle"),b=document.getElementById("dictBody");t.textContent=word;b.innerHTML="Carregando...";m.style.display="flex";loadStrongs(function(){var k=String(strong||"").replace(/^H/i,"");var e=STRONGS["H"+k]||STRONGS[k];b.innerHTML=e?"<b>"+(e.lemma||"")+"</b> · "+(e.xlit||"")+"<br>"+(e.strongs_def||e.kjv_def||""):"Definição não encontrada.";});}
+function showDict(word,strong){var m=document.getElementById("dictModal"),t=document.getElementById("dictTitle"),b=document.getElementById("dictBody");t.textContent=word;b.innerHTML="Carregando...";m.style.display="flex";loadStrongs(function(){var k=String(strong||"").replace(/^H/i,"");var e=STRONGS["H"+k]||STRONGS[k];b.innerHTML=e?"<b>"+(e.lemma||"")+"</b> · "+(e.xlit||"")+"<br>"+(e.strongs_def||e.kjv_def||""):"Definição não encontrada para esta forma. O dicionário Strong’s será ligado corretamente em breve.";});}
 function makeWordsClickable(){if(!document.body.classList.contains("show-hebrew"))return;loadHebWords(function(){document.querySelectorAll(".hebrew-verse").forEach(function(el){if(el.dataset.done)return;el.dataset.done="1";var bk=el.dataset.book,ch=el.dataset.chap,vs=el.dataset.verse;var ws=(HEB_WORDS[bk]&&HEB_WORDS[bk][ch]&&HEB_WORDS[bk][ch][vs])||[];if(ws.length)el.innerHTML=ws.map(function(w){return '<span class="heb-word" onclick="showDict(this.textContent,\''+(w.s||"")+'\')">'+(w.t||"")+'</span> ';}).join("");});});}
 </script>
 
