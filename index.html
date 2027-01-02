@@ -372,6 +372,45 @@ var BIBLE = {};
 var HEBREW = {};
 
 var STRONGS = {};
+
+// Definições em português para as palavras mais comuns
+var PT_DEFS = {
+  "H430": "Deus; deuses. Usado especialmente (no plural) para o Deus supremo; ocasionalmente para juízes ou autoridades.",
+  "H853": "Sinal do objeto direto (não se traduz). Indica o objeto de um verbo.",
+  "H1254": "Criar; fazer; formar. Usado especialmente para a criação divina.",
+  "H776": "Terra; solo; país; mundo.",
+  "H8064": "Céu; céus; firmamento.",
+  "H7225": "Princípio; começo; primeiro.",
+  "H1961": "Ser; existir; tornar-se; acontecer.",
+  "H8414": "Vazio; confusão; caos; deserto.",
+  "H922": "Vazio; deserto; sem forma.",
+  "H2822": "Trevas; escuridão; obscuridade.",
+  "H6440": "Rosto; presença; diante de.",
+  "H4325": "Águas; água.",
+  "H7307": "Espírito; vento; sopro; alento.",
+  "H7363": "Pairar; mover-se; flutuar.",
+  "H559": "Dizer; falar; ordenar.",
+  "H216": "Luz.",
+  "H7200": "Ver; olhar; contemplar.",
+  "H2896": "Bom; bem; agradável; correto.",
+  "H914": "Separar; dividir; distinguir.",
+  "H996": "Entre; no meio de.",
+  "H3117": "Dia; período.",
+  "H3915": "Noite; escuridão.",
+  "H6153": "Tarde; anoitecer.",
+  "H1242": "Manhã; amanhecer.",
+  "H259": "Um; primeiro; único.",
+  "H8145": "Segundo.",
+  "H7992": "Terceiro.",
+  "H7243": "Quarto.",
+  "H2549": "Quinto.",
+  "H8345": "Sexto.",
+  "H7637": "Sétimo.",
+  "H8083": "Oitavo.",
+  "H8672": "Nono.",
+  "H6218": "Décimo."
+};
+
 var STRONGS_LOAD = null;
 function loadStrongs(cb){
   if(Object.keys(STRONGS).length){ cb(); return; }
@@ -387,7 +426,12 @@ function showDictEntry(key){
   if(!entry){ alert("Entrada não encontrada para " + key); return; }
   document.getElementById("dictLemma").textContent = entry.lemma || key;
   document.getElementById("dictXlit").textContent = (entry.xlit || "") + (entry.pron ? " (" + entry.pron + ")" : "");
-  document.getElementById("dictDef").textContent = entry.strongs_def || entry.kjv_def || "Sem definição";
+  // Prefer Portuguese if available, otherwise show English with a note
+  var def = (PT_DEFS && PT_DEFS[key]) || entry.pt_def || entry.strongs_def || entry.kjv_def || "Sem definição";
+  if(!(PT_DEFS && PT_DEFS[key]) && !entry.pt_def && entry.strongs_def){
+    def = entry.strongs_def + "\n\n(Tradução em português disponível apenas para as palavras mais comuns por enquanto)";
+  }
+  document.getElementById("dictDef").textContent = def;
   document.getElementById("dictKjv").textContent = entry.kjv_def ? "KJV: " + entry.kjv_def : "";
   document.getElementById("dictModal").classList.add("show");
 }
@@ -405,24 +449,32 @@ function makeHebrewClickable(hebEl){
     span.addEventListener("click", function(e){
       e.stopPropagation();
       loadStrongs(function(){
-        // Strip nikkud/punctuation for rough matching
         var clean = w.replace(/[\u0591-\u05C7\u05BE\u05C0\u05C3]/g, "").trim();
-        var found = null;
-        // Try exact lemma match first
-        for(var key in STRONGS){
-          var entry = STRONGS[key];
-          if(entry.lemma && entry.lemma.replace(/[\u0591-\u05C7]/g, "") === clean){
-            found = key;
-            break;
+        var candidates = [clean];
+        // Strip common prefixes (and, the, in, to, from, as, etc.)
+        var prefixes = ["ו", "ה", "ב", "ל", "מ", "כ", "ש", "וא", "וה", "וב", "ול", "ומ"];
+        for(var p of prefixes){
+          if(clean.startsWith(p) && clean.length > p.length + 1){
+            candidates.push(clean.slice(p.length));
           }
+        }
+        var found = null;
+        for(var cand of candidates){
+          for(var key in STRONGS){
+            var entry = STRONGS[key];
+            if(entry.lemma && entry.lemma.replace(/[\u0591-\u05C7]/g, "") === cand){
+              found = key;
+              break;
+            }
+          }
+          if(found) break;
         }
         if(found){
           showDictEntry(found);
         } else {
-          // Fallback: show the word and a message
           document.getElementById("dictLemma").textContent = w;
-          document.getElementById("dictXlit").textContent = "Busca aproximada";
-          document.getElementById("dictDef").textContent = "Não encontrei uma correspondência exata no Strong’s para esta forma. O dicionário está carregado — em breve o alinhamento palavra-por-palavra mostrará a definição correta.";
+          document.getElementById("dictXlit").textContent = "Forma não encontrada";
+          document.getElementById("dictDef").textContent = "Não foi possível localizar esta forma no dicionário Strong’s. Isso costuma acontecer com palavras com prefixos ou formas conjugadas. O alinhamento completo palavra-por-palavra será adicionado em breve.";
           document.getElementById("dictKjv").textContent = "";
           document.getElementById("dictModal").classList.add("show");
         }
