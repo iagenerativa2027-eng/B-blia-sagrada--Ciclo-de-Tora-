@@ -373,6 +373,15 @@ var HEBREW = {};
 
 var STRONGS = {};
 
+var STRONGS_PT = {};
+function loadStrongsPt(cb){
+  if(Object.keys(STRONGS_PT).length){ cb(); return; }
+  fetch("strongs-pt.json").then(r=>r.json()).then(data=>{
+    STRONGS_PT = data || {};
+  }).catch(()=>{ STRONGS_PT = {}; }).then(cb);
+}
+
+
 // Definições em português para as palavras mais comuns
 var PT_DEFS = {
   "H430": "Deus; deuses. Usado especialmente para o Deus supremo.",
@@ -491,6 +500,19 @@ function loadStrongs(cb){
 function showDictEntry(key){
   var entry = STRONGS[key];
   if(!entry){ alert("Entrada não encontrada para " + key); return; }
+  document.getElementById("dictLemma").textContent = entry.lemma || key;
+  document.getElementById("dictXlit").textContent = (entry.xlit || "") + (entry.pron ? " (" + entry.pron + ")" : "");
+  var pt = (STRONGS_PT && STRONGS_PT[key]) || (PT_DEFS && PT_DEFS[key]) || entry.pt_def;
+  var en = entry.strongs_def || entry.kjv_def || "";
+  if(pt){
+    document.getElementById("dictDef").textContent = pt;
+    document.getElementById("dictKjv").textContent = en ? "Inglês: " + en : "";
+  } else {
+    document.getElementById("dictDef").textContent = en || "Sem definição";
+    document.getElementById("dictKjv").textContent = "Tradução em português ainda não disponível.";
+  }
+  document.getElementById("dictModal").classList.add("show");
+}
   document.getElementById("dictLemma").textContent = entry.lemma || key;
   document.getElementById("dictXlit").textContent = (entry.xlit || "") + (entry.pron ? " (" + entry.pron + ")" : "");
   // Prefer Portuguese if available, otherwise show English with a note
@@ -2041,7 +2063,7 @@ function renderChapter(book, chap, silent){
           span.dataset.strong = wd.s || "";
           span.addEventListener("click", function(e){
             e.stopPropagation();
-            if(wd.s) loadStrongs(function(){ showDictEntry(wd.s); });
+            if(wd.s) loadStrongs(function(){ loadStrongsPt(function(){ showDictEntry(wd.s); }); });
           });
           heb.appendChild(span);
           if(i < wordData.length-1) heb.appendChild(document.createTextNode(" "));
