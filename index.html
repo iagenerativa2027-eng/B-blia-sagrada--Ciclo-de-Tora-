@@ -2091,21 +2091,24 @@ var STRONGS_PT=null,STRONGS_PT_LOAD=null;
 function loadStrongsPt(cb){if(STRONGS_PT){cb&&cb();return;}if(!STRONGS_PT_LOAD)STRONGS_PT_LOAD=fetch("strongs-pt.json").then(r=>r.json()).then(d=>STRONGS_PT=d||{}).catch(()=>STRONGS_PT={});STRONGS_PT_LOAD.then(()=>cb&&cb());}
 
 function goNextChapter(){
-  if(typeof currentBook==="undefined"||typeof currentChap==="undefined") return;
-  var next = (currentChap||1) + 1;
-  var max = (typeof BOOK_CHAPTERS!=="undefined" && BOOK_CHAPTERS[currentBook-1]) ? BOOK_CHAPTERS[currentBook-1][1] : 50;
-  if(next <= max){
-    if(typeof selectBook==="function") selectBook(currentBook, next);
-    else if(typeof renderChapter==="function") renderChapter(currentBook, next);
-    window.scrollTo(0,0);
+  var bookSel = document.getElementById("bookSelect");
+  var chapSel = document.getElementById("chapSelect");
+  if(!bookSel || !chapSel) return;
+  var book = bookSel.value;
+  var chap = parseInt(chapSel.value,10) || 1;
+  var max = chapSel.options.length;
+  if(chap < max){
+    selectBook(book, chap + 1);
   } else {
-    // go to next book chapter 1
-    var nextBook = (currentBook||1) + 1;
-    if(nextBook <= 66 && typeof selectBook==="function"){
-      selectBook(nextBook, 1);
-      window.scrollTo(0,0);
+    // next book
+    var books = bookSel.options;
+    var idx = bookSel.selectedIndex;
+    if(idx < books.length - 1){
+      selectBook(books[idx+1].value, 1);
     }
   }
+  window.scrollTo(0,0);
+  setTimeout(function(){ document.getElementById("readerBody") && document.getElementById("readerBody").scrollIntoView({behavior:"smooth"}); }, 100);
 }
 function updateNextBtn(){
   var btn = document.getElementById("nextChapterBtn");
